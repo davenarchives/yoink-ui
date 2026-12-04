@@ -210,6 +210,8 @@ export interface AndroidCaptureRequest {
   webviewSocket?: string;
   screenName?: string;
   targetWidth?: number;
+  fullScroll?: boolean;
+  maxScrolls?: number;
 }
 
 export const VIEWPORT_PRESETS: Record<'desktop' | 'tablet' | 'mobile', CaptureViewport> = {

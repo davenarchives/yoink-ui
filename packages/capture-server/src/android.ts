@@ -11,6 +11,7 @@ import type {
   DesignNode,
   RGBA,
 } from '@ui-figma/schema';
+import { rgbaToHex } from '@ui-figma/schema';
 import { extractPageDesign } from './extractor.js';
 import { collectStats, extractAppLogo, extractStyleGuide, hydrateImages } from './browser.js';
 import { preScrollAndResetDesktop } from './desktop.js';
@@ -273,379 +274,443 @@ function parseUiAutomatorXml(xml: string): UiNodeXml[] {
 }
 
 /**
- * Uses a short-lived Playwright page canvas to sample exact pixel colors and crop image regions
- * from the Android `screencap -p` PNG so native Android controls get real colors and icons.
+ * Crops out Android system bars from 1 or more sequential `screencap -p` frames,
+ * detects sticky headers / bottom tab bars, aligns pixel overlaps between frames,
+ * stitches them into one seamless full-length mobile image, and extracts a 5-color palette.
  */
-async function enrichNativeNodesFromScreenshot(
-  root: DesignNode,
-  screenshotPng: Buffer,
-  scaleFactor: number
-): Promise<{ width: number; height: number; rootBg: RGBA }> {
-  const b64Png = screenshotPng.toString('base64');
-  const flatNodes: Array<{
-    id: string;
-    type: DesignNode['type'];
-    absX: number;
-    absY: number;
-    width: number;
-    height: number;
-    hasText: boolean;
-    needsCrop: boolean;
-  }> = [];
-
-  function collect(n: DesignNode) {
-    flatNodes.push({
-      id: n.id,
-      type: n.type,
-      absX: n.absX,
-      absY: n.absY,
-      width: n.width,
-      height: n.height,
-      hasText: Boolean(n.text),
-      needsCrop: n.type === 'IMAGE',
-    });
-    for (const c of n.children) collect(c);
-  }
-  collect(root);
-
+async function stitchAndCropAndroidFrames(
+  framePngs: Buffer[],
+  cropTopPx: number,
+  cropBottomPx: number
+): Promise<{
+  stitchedBase64: string;
+  previewBase64: string;
+  stitchedW: number;
+  stitchedH: number;
+  rootBg: RGBA;
+  palette: Array<{ hex: string; rgba: RGBA; count: number }>;
+}> {
+  const dataUrls = framePngs.map((b) => `data:image/png;base64,${b.toString('base64')}`);
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+
   try {
     const page = await browser.newPage();
     await page.evaluate(() => {
       const w = globalThis as unknown as { __name?: (target: unknown) => unknown };
       if (!w.__name) w.__name = (target: unknown) => target;
     });
-    const sampled = await page.evaluate(
-      async ({
-        dataUrl,
-        items,
-        scale,
-      }: {
-        dataUrl: string;
-        items: typeof flatNodes;
-        scale: number;
-      }) => {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        const bitmap = await createImageBitmap(blob);
-        const c = document.createElement('canvas');
-        c.width = bitmap.width;
-        c.height = bitmap.height;
-        const ctx = c.getContext('2d', { willReadFrequently: true })!;
-        ctx.drawImage(bitmap, 0, 0);
 
-        const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
-        const getPixel = (px: number, py: number): RGBA => {
-          const d = ctx.getImageData(clamp(px, 0, c.width - 1), clamp(py, 0, c.height - 1), 1, 1).data;
-          return { r: d[0] / 255, g: d[1] / 255, b: d[2] / 255, a: 1 };
+    const result = await page.evaluate(
+      async ({
+        urls,
+        topPx,
+        bottomPx,
+      }: {
+        urls: string[];
+        topPx: number;
+        bottomPx: number;
+      }) => {
+        const bitmaps: ImageBitmap[] = [];
+        for (const u of urls) {
+          const r = await fetch(u);
+          bitmaps.push(await createImageBitmap(await r.blob()));
+        }
+
+        const rawW = bitmaps[0].width;
+        const rawH = bitmaps[0].height;
+        const safeTop = Math.max(0, Math.min(Math.round(topPx), Math.floor(rawH * 0.15)));
+        const safeBottom = Math.max(0, Math.min(Math.round(bottomPx), Math.floor(rawH * 0.15)));
+        const frameW = rawW;
+        const frameH = Math.max(100, rawH - safeTop - safeBottom);
+
+        // Render each cropped frame onto its own canvas + get pixel arrays
+        const frames = bitmaps.map((bm) => {
+          const c = document.createElement('canvas');
+          c.width = frameW;
+          c.height = frameH;
+          const ctx = c.getContext('2d', { willReadFrequently: true })!;
+          ctx.drawImage(bm, 0, safeTop, frameW, frameH, 0, 0, frameW, frameH);
+          return { canvas: c, data: ctx.getImageData(0, 0, frameW, frameH).data };
+        });
+
+        // Helper: average RGB difference between row yA in frame A and row yB in frame B
+        const rowDiff = (a: Uint8ClampedArray, yA: number, b: Uint8ClampedArray, yB: number) => {
+          let sum = 0;
+          let count = 0;
+          const stepX = Math.max(4, Math.floor(frameW / 60));
+          const offA = yA * frameW * 4;
+          const offB = yB * frameW * 4;
+          for (let x = Math.floor(frameW * 0.08); x < frameW * 0.92; x += stepX) {
+            const idx = x * 4;
+            sum +=
+              Math.abs(a[offA + idx] - b[offB + idx]) +
+              Math.abs(a[offA + idx + 1] - b[offB + idx + 1]) +
+              Math.abs(a[offA + idx + 2] - b[offB + idx + 2]);
+            count++;
+          }
+          return count > 0 ? sum / (count * 3) : 255;
         };
 
-        const rootBg = getPixel(c.width * 0.5, c.height * 0.12);
-        const results: Record<
-          string,
-          { bg?: RGBA; textColor?: RGBA; imageBase64?: string }
-        > = {};
-
-        let cropCount = 0;
-        for (const it of items) {
-          const px = clamp(it.absX / scale, 0, c.width - 1);
-          const py = clamp(it.absY / scale, 0, c.height - 1);
-          const pw = clamp(it.width / scale, 1, c.width - px);
-          const ph = clamp(it.height / scale, 1, c.height - py);
-
-          if (it.needsCrop && cropCount < 60 && pw >= 8 && ph >= 8) {
-            cropCount++;
-            const maxDim = 600;
-            const s = Math.min(1, maxDim / Math.max(pw, ph));
-            const cropCanvas = document.createElement('canvas');
-            cropCanvas.width = Math.max(1, Math.round(pw * s));
-            cropCanvas.height = Math.max(1, Math.round(ph * s));
-            const cropCtx = cropCanvas.getContext('2d')!;
-            cropCtx.drawImage(c, px, py, pw, ph, 0, 0, cropCanvas.width, cropCanvas.height);
-            const out = cropCanvas.toDataURL('image/png');
-            const idx = out.indexOf(',');
-            results[it.id] = {
-              imageBase64: idx !== -1 ? out.slice(idx + 1) : undefined,
-            };
-          } else if (it.hasText) {
-            // Sample edge pixel as background, then find highest-contrast interior pixel for text color
-            const edgeBg = getPixel(px + 2, py + 2);
-            let bestFg: RGBA = edgeBg.r + edgeBg.g + edgeBg.b > 1.5
-              ? { r: 0.08, g: 0.08, b: 0.1, a: 1 }
-              : { r: 0.96, g: 0.96, b: 0.98, a: 1 };
-            let bestDist = 0;
-            const stepX = Math.max(1, Math.floor(pw / 10));
-            const stepY = Math.max(1, Math.floor(ph / 6));
-            for (let sy = py + 2; sy < py + ph - 2; sy += stepY) {
-              for (let sx = px + 2; sx < px + pw - 2; sx += stepX) {
-                const p = getPixel(sx, sy);
-                const dist =
-                  Math.abs(p.r - edgeBg.r) + Math.abs(p.g - edgeBg.g) + Math.abs(p.b - edgeBg.b);
-                if (dist > bestDist) {
-                  bestDist = dist;
-                  bestFg = p;
-                }
-              }
-            }
-            results[it.id] = { textColor: bestFg };
-          } else if (it.id !== 'root') {
-            const cornerBg = getPixel(px + Math.min(6, pw / 4), py + Math.min(6, ph / 4));
-            results[it.id] = { bg: cornerBg };
+        // Detect sticky top header & sticky bottom tab bar (identical rows between frame 0 and frame 1)
+        let stickyTop = 0;
+        let stickyBottom = 0;
+        if (frames.length >= 2) {
+          const f0 = frames[0].data;
+          const f1 = frames[1].data;
+          const maxStickyTop = Math.floor(frameH * 0.16);
+          for (let y = 0; y < maxStickyTop; y++) {
+            if (rowDiff(f0, y, f1, y) < 3.5) stickyTop = y + 1;
+            else break;
+          }
+          const maxStickyBottom = Math.floor(frameH * 0.18);
+          for (let i = 0; i < maxStickyBottom; i++) {
+            const y = frameH - 1 - i;
+            if (rowDiff(f0, y, f1, y) < 3.5) stickyBottom = i + 1;
+            else break;
           }
         }
 
-        return { width: bitmap.width, height: bitmap.height, rootBg, results };
+        const scrollStart = stickyTop;
+        const scrollEnd = frameH - stickyBottom;
+        const scrollH = Math.max(40, scrollEnd - scrollStart);
+
+        // Compute pixel deltaY for each subsequent frame by matching a 48px signature band
+        const appends: Array<{ frameIdx: number; srcY: number; height: number }> = [];
+        const BAND_H = Math.min(64, Math.floor(scrollH * 0.18));
+
+        for (let i = 1; i < frames.length; i++) {
+          const prev = frames[i - 1].data;
+          const curr = frames[i].data;
+
+          // Check if frame is practically identical to previous (already at bottom of page)
+          let sameSum = 0;
+          let sameCount = 0;
+          for (let y = scrollStart + 20; y < scrollEnd - 20; y += 24) {
+            sameSum += rowDiff(prev, y, curr, y);
+            sameCount++;
+          }
+          if (sameCount > 0 && sameSum / sameCount < 2.2) {
+            break;
+          }
+
+          // Match the bottom signature band of `prev` scrollable area against `curr`
+          const prevBandTop = scrollEnd - BAND_H - 12;
+          let bestY = -1;
+          let bestScore = Infinity;
+
+          // Coarse search (step 4px), then fine search (+/- 6px)
+          for (let y = scrollStart; y <= prevBandTop - 20; y += 4) {
+            let s = 0;
+            for (let dy = 0; dy < BAND_H; dy += 8) {
+              s += rowDiff(prev, prevBandTop + dy, curr, y + dy);
+            }
+            const avg = s / Math.ceil(BAND_H / 8);
+            if (avg < bestScore) {
+              bestScore = avg;
+              bestY = y;
+            }
+          }
+
+          if (bestY >= 0) {
+            let refinedY = bestY;
+            let refinedScore = bestScore;
+            for (let y = Math.max(scrollStart, bestY - 6); y <= Math.min(prevBandTop - 10, bestY + 6); y++) {
+              let s = 0;
+              for (let dy = 0; dy < BAND_H; dy += 4) {
+                s += rowDiff(prev, prevBandTop + dy, curr, y + dy);
+              }
+              const avg = s / Math.ceil(BAND_H / 4);
+              if (avg < refinedScore) {
+                refinedScore = avg;
+                refinedY = y;
+              }
+            }
+
+            const newStartInCurr = refinedY + BAND_H + 12;
+            const newHeight = scrollEnd - newStartInCurr;
+            if (refinedScore < 22 && newHeight > 24) {
+              appends.push({ frameIdx: i, srcY: newStartInCurr, height: newHeight });
+            } else {
+              break;
+            }
+          }
+        }
+
+        const totalExtraH = appends.reduce((sum, a) => sum + a.height, 0);
+        const totalH = Math.min(frameH + totalExtraH, 14000);
+
+        // Downscale if needed so Figma createImage() never hits its 4096px dimension limit
+        const maxFigmaDim = 3800;
+        const outScale = Math.min(1, maxFigmaDim / Math.max(frameW, totalH));
+        const outW = Math.max(1, Math.round(frameW * outScale));
+        const outH = Math.max(1, Math.round(totalH * outScale));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outW;
+        outCanvas.height = outH;
+        const outCtx = outCanvas.getContext('2d', { willReadFrequently: true })!;
+
+        // 1. Draw Frame 0 up to scrollEnd
+        outCtx.drawImage(
+          frames[0].canvas,
+          0,
+          0,
+          frameW,
+          scrollEnd,
+          0,
+          0,
+          outW,
+          Math.round(scrollEnd * outScale)
+        );
+
+        // 2. Draw each newly scrolled non-overlapping slice
+        let destY = scrollEnd;
+        for (const a of appends) {
+          if (destY + a.height + stickyBottom > totalH) break;
+          outCtx.drawImage(
+            frames[a.frameIdx].canvas,
+            0,
+            a.srcY,
+            frameW,
+            a.height,
+            0,
+            Math.round(destY * outScale),
+            outW,
+            Math.round(a.height * outScale)
+          );
+          destY += a.height;
+        }
+
+        // 3. Draw sticky bottom tab bar ONCE at the very bottom
+        if (stickyBottom > 0) {
+          outCtx.drawImage(
+            frames[0].canvas,
+            0,
+            scrollEnd,
+            frameW,
+            stickyBottom,
+            0,
+            Math.round(destY * outScale),
+            outW,
+            Math.round(stickyBottom * outScale)
+          );
+        }
+
+        // Sample dominant surface color & 5-color palette from the first frame
+        const f0Data = frames[0].data;
+        const rootIdx = (Math.min(12, frameH - 1) * frameW + Math.floor(frameW * 0.5)) * 4;
+        const rootBg: RGBA = {
+          r: f0Data[rootIdx] / 255,
+          g: f0Data[rootIdx + 1] / 255,
+          b: f0Data[rootIdx + 2] / 255,
+          a: 1,
+        };
+
+        const buckets = new Map<string, { r: number; g: number; b: number; count: number }>();
+        const step = Math.max(8, Math.floor(frameW / 40));
+        for (let y = 10; y < frameH - 10; y += step) {
+          for (let x = 10; x < frameW - 10; x += step) {
+            const idx = (y * frameW + x) * 4;
+            const qr = Math.round(f0Data[idx] / 24) * 24;
+            const qg = Math.round(f0Data[idx + 1] / 24) * 24;
+            const qb = Math.round(f0Data[idx + 2] / 24) * 24;
+            const key = `${qr},${qg},${qb}`;
+            const cur = buckets.get(key);
+            if (cur) cur.count++;
+            else buckets.set(key, { r: qr / 255, g: qg / 255, b: qb / 255, count: 1 });
+          }
+        }
+        const sortedBuckets = Array.from(buckets.values()).sort((a, b) => b.count - a.count);
+        const pickedColors: Array<{ rgba: RGBA; count: number }> = [];
+        for (const b of sortedBuckets) {
+          if (pickedColors.length >= 5) break;
+          const distOk = pickedColors.every(
+            (p) =>
+              Math.sqrt((p.rgba.r - b.r) ** 2 + (p.rgba.g - b.g) ** 2 + (p.rgba.b - b.b) ** 2) >=
+              0.18
+          );
+          if (distOk) {
+            pickedColors.push({ rgba: { r: Math.min(1, b.r), g: Math.min(1, b.g), b: Math.min(1, b.b), a: 1 }, count: b.count });
+          }
+        }
+
+        const stitchedUrl = outCanvas.toDataURL('image/png');
+        const previewUrl = frames[0].canvas.toDataURL('image/jpeg', 0.82);
+
+        return {
+          stitchedBase64: stitchedUrl.slice(stitchedUrl.indexOf(',') + 1),
+          previewBase64: previewUrl.slice(previewUrl.indexOf(',') + 1),
+          stitchedW: frameW,
+          stitchedH: Math.round(destY + stickyBottom),
+          rootBg,
+          pickedColors,
+        };
       },
       {
-        dataUrl: `data:image/png;base64,${b64Png}`,
-        items: flatNodes,
-        scale: scaleFactor,
+        urls: dataUrls,
+        topPx: cropTopPx,
+        bottomPx: cropBottomPx,
       }
     );
 
-    function apply(n: DesignNode, parentBg: RGBA) {
-      const r = sampled.results[n.id];
-      const currentBg = parentBg;
-      if (r?.imageBase64 && n.type === 'IMAGE') {
-        n.fills = [{ type: 'IMAGE', imageBase64: r.imageBase64, scaleMode: 'FILL' }];
-      } else if (r?.textColor && n.text) {
-        n.text.color = r.textColor;
-      } else if (r?.bg && n.tag === 'button') {
-        n.fills = [{ type: 'SOLID', color: r.bg }];
-      }
-      for (const c of n.children) apply(c, currentBg);
-    }
-
-    // Keep the crisp Android screenshot as the base visual fill on the mobile frame
-    // so icons, backgrounds, and non-accessibility visuals are never lost on release APKs.
-    root.fills = [
-      { type: 'SOLID', color: sampled.rootBg },
-      { type: 'IMAGE', imageBase64: b64Png, scaleMode: 'FILL' },
-    ];
-    apply(root, sampled.rootBg);
-
-    return { width: sampled.width, height: sampled.height, rootBg: sampled.rootBg };
+    return {
+      stitchedBase64: result.stitchedBase64,
+      previewBase64: result.previewBase64,
+      stitchedW: result.stitchedW,
+      stitchedH: result.stitchedH,
+      rootBg: result.rootBg,
+      palette: result.pickedColors.map((c) => ({
+        hex: rgbaToHex(c.rgba),
+        rgba: c.rgba,
+        count: c.count,
+      })),
+    };
   } finally {
     await browser.close();
   }
 }
 
+/**
+ * Detects Android system status bar height (top) and navigation bar height (bottom)
+ * from UIAutomator XML and `adb shell dumpsys window`, so they can be cleanly cropped out.
+ */
+async function detectAndroidSystemBarInsets(
+  serial: string,
+  xmlRoots: UiNodeXml[],
+  devH: number
+): Promise<{ top: number; bottom: number }> {
+  let top = 0;
+  let bottom = 0;
+
+  function scanXml(nodes: UiNodeXml[]) {
+    for (const n of nodes) {
+      const rid = n.resourceId.toLowerCase();
+      if (rid.includes('statusbarbackground') && n.y1 === 0 && n.y2 > 0 && n.y2 < devH * 0.12) {
+        top = Math.max(top, n.y2);
+      }
+      if (
+        rid.includes('navigationbarbackground') &&
+        n.y2 >= devH - 4 &&
+        n.y1 > devH * 0.85
+      ) {
+        bottom = Math.max(bottom, devH - n.y1);
+      }
+      scanXml(n.children);
+    }
+  }
+  scanXml(xmlRoots);
+
+  if (top === 0 || bottom === 0) {
+    try {
+      const dump = await runAdbText(['-s', serial, 'shell', 'dumpsys', 'window', 'displays'], 4000);
+      // Match `mStable=(0,108)-(1080,2268)` or `InsetsSource type=statusBars frame=[0,0][1080,108]`
+      const statusMatch = dump.match(/statusBars[^\n]*frame=\[\d+,0\]\[\d+,(\d+)\]/i);
+      if (top === 0 && statusMatch) top = Number(statusMatch[1]) || 0;
+
+      const navMatch = dump.match(/navigationBars[^\n]*frame=\[\d+,(\d+)\]\[\d+,(\d+)\]/i);
+      if (bottom === 0 && navMatch) {
+        const h = Number(navMatch[2]) - Number(navMatch[1]);
+        if (h > 0 && h < devH * 0.15) bottom = h;
+      }
+
+      const stableMatch = dump.match(/mStable=\(\d+,(\d+)\)-\(\d+,(\d+)\)/);
+      if (stableMatch) {
+        if (top === 0) top = Number(stableMatch[1]) || 0;
+        if (bottom === 0) bottom = Math.max(0, devH - Number(stableMatch[2]));
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  // Conservative safe defaults if OEM ROM hides inset values (~3.6% top status bar, ~5% bottom 3-button nav)
+  if (top === 0) top = Math.round(devH * 0.038);
+  if (bottom === 0) bottom = Math.round(devH * 0.052);
+
+  return { top, bottom };
+}
+
 async function captureAndroidNative(
   serial: string,
   screenName?: string,
-  targetWidth = 390
+  targetWidth = 390,
+  fullScroll = true,
+  maxScrolls = 5
 ): Promise<DesignDocument> {
   const start = Date.now();
 
-  // 1. Capture live screen PNG via ADB
-  const screencapPng = await runAdbBuffer(['-s', serial, 'exec-out', 'screencap', '-p']);
-  if (screencapPng.byteLength < 100) {
+  // 1. Capture initial screen PNG via ADB
+  const firstPng = await runAdbBuffer(['-s', serial, 'exec-out', 'screencap', '-p']);
+  if (firstPng.byteLength < 100) {
     throw new Error('Failed to capture Android screen via adb screencap.');
   }
 
   // Read PNG width & height from PNG IHDR header (bytes 16..24)
-  const devW = screencapPng.readUInt32BE(16) || 1080;
-  const devH = screencapPng.readUInt32BE(20) || 2400;
-  const scale = targetWidth / devW;
-  const logicalW = Math.round(devW * scale);
-  const logicalH = Math.round(devH * scale);
+  const devW = firstPng.readUInt32BE(16) || 1080;
+  const devH = firstPng.readUInt32BE(20) || 2400;
 
-  // 2. Dump UIAutomator XML hierarchy
-  await runAdbText(['-s', serial, 'shell', 'uiautomator', 'dump', '/sdcard/uifigma_dump.xml']);
-  const xml = await runAdbText(['-s', serial, 'exec-out', 'cat', '/sdcard/uifigma_dump.xml']);
-  const xmlRoots = parseUiAutomatorXml(xml);
-
-  let idCounter = 0;
-  const nextId = () => `and_${++idCounter}`;
+  // 2. Dump UIAutomator XML to detect active package name and exact system bar insets
+  let xmlRoots: UiNodeXml[] = [];
   let detectedPkg = '';
-
-  function convertXmlNode(u: UiNodeXml, parentAbsX: number, parentAbsY: number): DesignNode | null {
-    const rawW = u.x2 - u.x1;
-    const rawH = u.y2 - u.y1;
-    if (rawW < 4 || rawH < 4) return null;
-    if (!detectedPkg && u.packageName && u.packageName !== 'com.android.systemui') {
-      detectedPkg = u.packageName;
-    }
-
-    const absX = Math.round(u.x1 * scale * 100) / 100;
-    const absY = Math.round(u.y1 * scale * 100) / 100;
-    const width = Math.max(1, Math.round(rawW * scale * 100) / 100);
-    const height = Math.max(1, Math.round(rawH * scale * 100) / 100);
-    const relX = Math.round((absX - parentAbsX) * 100) / 100;
-    const relY = Math.round((absY - parentAbsY) * 100) / 100;
-
-    const shortClass = u.className.split('.').pop() || 'View';
-    const shortId = u.resourceId.includes('/') ? u.resourceId.split('/').pop()! : u.resourceId;
-    const friendly = u.text
-      ? u.text.slice(0, 28)
-      : u.contentDesc
-        ? `${shortClass} (${u.contentDesc.slice(0, 22)})`
-        : shortId
-          ? `${shortClass}#${shortId}`
-          : shortClass;
-
-    const children: DesignNode[] = [];
-    for (const c of u.children) {
-      const built = convertXmlNode(c, absX, absY);
-      if (built) children.push(built);
-    }
-
-    // Leaf ImageView / ImageButton -> crop directly from screenshot!
-    const isImage =
-      /ImageView|ImageButton|Image$/i.test(shortClass) && children.length === 0 && !u.text;
-    if (isImage) {
-      return {
-        id: nextId(),
-        name: friendly,
-        tag: 'img',
-        type: 'IMAGE',
-        x: relX,
-        y: relY,
-        absX,
-        absY,
-        width,
-        height,
-        opacity: 1,
-        clipsContent: true,
-        fills: [],
-        strokes: [],
-        cornerRadius: [Math.min(12, Math.min(width, height) * 0.12), Math.min(12, Math.min(width, height) * 0.12), Math.min(12, Math.min(width, height) * 0.12), Math.min(12, Math.min(width, height) * 0.12)],
-        effects: [],
-        children: [],
-      };
-    }
-
-    // Text node (TextView, Button with text, EditText)
-    if (u.text && children.length === 0) {
-      // Estimate font size conservatively from BOTH height and width so narrow icon labels never clip
-      const byHeight = height * 0.42;
-      const byWidth = u.text.length > 0 ? (width * 1.55) / Math.max(2, u.text.length) : 14;
-      const estFontSize = Math.min(20, Math.max(10, Math.round(Math.min(byHeight, byWidth))));
-      const isButton = /Button$/i.test(shortClass) && height >= 30 && width >= 64;
-      if (isButton && height >= 28 && width >= 48) {
-        // Wrap button text inside a rounded button frame so its background fill is preserved!
-        return {
-          id: nextId(),
-          name: friendly,
-          tag: 'button',
-          type: 'FRAME',
-          x: relX,
-          y: relY,
-          absX,
-          absY,
-          width,
-          height,
-          opacity: 1,
-          clipsContent: true,
-          fills: [],
-          strokes: [],
-          cornerRadius: [12, 12, 12, 12],
-          effects: [],
-          children: [
-            {
-              id: nextId(),
-              name: u.text.slice(0, 28),
-              tag: '#text',
-              type: 'TEXT',
-              x: 8,
-              y: Math.max(2, Math.round((height - estFontSize * 1.2) / 2)),
-              absX: absX + 8,
-              absY: absY + Math.max(2, Math.round((height - estFontSize * 1.2) / 2)),
-              width: Math.max(10, width - 16),
-              height: Math.max(12, Math.round(estFontSize * 1.3)),
-              opacity: 1,
-              clipsContent: false,
-              fills: [],
-              strokes: [],
-              cornerRadius: [0, 0, 0, 0],
-              effects: [],
-              text: {
-                characters: u.text,
-                fontFamily: 'Roboto',
-                fontSize: estFontSize,
-                fontWeight: 600,
-                fontStyle: 'normal',
-                textAlign: 'CENTER',
-                color: { r: 1, g: 1, b: 1, a: 1 },
-              },
-              children: [],
-            },
-          ],
-        };
+  try {
+    await runAdbText(['-s', serial, 'shell', 'uiautomator', 'dump', '/sdcard/uifigma_dump.xml']);
+    const xml = await runAdbText(['-s', serial, 'exec-out', 'cat', '/sdcard/uifigma_dump.xml']);
+    xmlRoots = parseUiAutomatorXml(xml);
+    const findPkg = (nodes: UiNodeXml[]) => {
+      for (const n of nodes) {
+        if (!detectedPkg && n.packageName && n.packageName !== 'com.android.systemui') {
+          detectedPkg = n.packageName;
+          return;
+        }
+        findPkg(n.children);
       }
-
-      return {
-        id: nextId(),
-        name: friendly,
-        tag: '#text',
-        type: 'TEXT',
-        x: relX,
-        y: relY,
-        absX,
-        absY,
-        width,
-        height,
-        opacity: 1,
-        clipsContent: false,
-        fills: [],
-        strokes: [],
-        cornerRadius: [0, 0, 0, 0],
-        effects: [],
-        text: {
-          characters: u.text,
-          fontFamily: 'Roboto',
-          fontSize: estFontSize,
-          fontWeight: estFontSize >= 18 ? 700 : 400,
-          fontStyle: 'normal',
-          textAlign: 'LEFT',
-          color: { r: 0.1, g: 0.1, b: 0.12, a: 1 },
-        },
-        children: [],
-      };
-    }
-
-    if (children.length === 0) return null;
-
-    // Flatten redundant single-child containers of identical size
-    if (
-      children.length === 1 &&
-      Math.abs(children[0].width - width) < 2 &&
-      Math.abs(children[0].height - height) < 2
-    ) {
-      const only = children[0];
-      return {
-        ...only,
-        x: Math.round((only.absX - parentAbsX) * 100) / 100,
-        y: Math.round((only.absY - parentAbsY) * 100) / 100,
-      };
-    }
-
-    return {
-      id: nextId(),
-      name: friendly,
-      tag: shortClass.toLowerCase(),
-      type: 'FRAME',
-      x: relX,
-      y: relY,
-      absX,
-      absY,
-      width,
-      height,
-      opacity: 1,
-      clipsContent: true,
-      fills: [],
-      strokes: [],
-      cornerRadius: [0, 0, 0, 0],
-      effects: [],
-      children,
     };
+    findPkg(xmlRoots);
+  } catch {
+    // Non-fatal: continue with screenshot crop
   }
 
-  const rootChildren: DesignNode[] = [];
-  for (const r of xmlRoots) {
-    const built = convertXmlNode(r, 0, 0);
-    if (built) rootChildren.push(built);
+  // 3. Auto-scroll via ADB swipe to capture full scrollable screen
+  const frames: Buffer[] = [firstPng];
+  if (fullScroll) {
+    const cx = Math.round(devW * 0.5);
+    const yStart = Math.round(devH * 0.72);
+    const yEnd = Math.round(devH * 0.28);
+    const scrollLimit = Math.min(8, Math.max(1, maxScrolls));
+
+    for (let i = 0; i < scrollLimit; i++) {
+      await runAdbText([
+        '-s',
+        serial,
+        'shell',
+        'input',
+        'swipe',
+        String(cx),
+        String(yStart),
+        String(cx),
+        String(yEnd),
+        '420',
+      ]).catch(() => {});
+      await new Promise((r) => setTimeout(r, 650));
+
+      const nextPng = await runAdbBuffer(['-s', serial, 'exec-out', 'screencap', '-p']).catch(
+        () => null
+      );
+      if (!nextPng || nextPng.byteLength < 100) break;
+      // Exact buffer equality means we already hit the bottom
+      if (nextPng.equals(frames[frames.length - 1])) break;
+      frames.push(nextPng);
+    }
   }
+
+  // 4. Crop out Android native status bar + nav bar, align overlaps, and stitch seamlessly
+  const insets = await detectAndroidSystemBarInsets(serial, xmlRoots, devH);
+  const { stitchedBase64, previewBase64, stitchedW, stitchedH, rootBg, palette } =
+    await stitchAndCropAndroidFrames(frames, insets.top, insets.bottom);
+
+  const scale = targetWidth / stitchedW;
+  const logicalW = Math.round(stitchedW * scale);
+  const logicalH = Math.round(stitchedH * scale);
 
   const appTitle =
     screenName?.trim() ||
@@ -664,20 +729,24 @@ async function captureAndroidNative(
     height: logicalH,
     opacity: 1,
     clipsContent: true,
-    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1, a: 1 } }],
+    fills: [
+      { type: 'SOLID', color: rootBg },
+      { type: 'IMAGE', imageBase64: stitchedBase64, scaleMode: 'FILL' },
+    ],
     strokes: [],
-    cornerRadius: [0, 0, 0, 0],
+    cornerRadius: [24, 24, 24, 24],
     effects: [],
-    children: rootChildren,
+    children: [],
   };
 
-  await enrichNativeNodesFromScreenshot(root, screencapPng, scale);
-
-  const rawPreviewB64 = screencapPng.toString('base64');
   const durationMs = Date.now() - start;
-  const styleGuide = extractStyleGuide(appTitle, `android://${detectedPkg || serial}`, [root], {
-    previewScreenshot: rawPreviewB64,
-  });
+  const styleGuide = {
+    siteName: appTitle,
+    url: `android://${detectedPkg || serial}`,
+    colors: palette.length > 0 ? palette : [{ hex: rgbaToHex(rootBg), rgba: rootBg, count: 1 }],
+    fonts: [{ family: 'Inter', weights: [400, 600, 700], count: 1 }],
+    previewScreenshot: previewBase64,
+  };
 
   return {
     id: `cap_${crypto.randomBytes(4).toString('hex')}`,
@@ -689,7 +758,7 @@ async function captureAndroidNative(
     root,
     stats: collectStats(root, durationMs),
     styleGuide,
-    previewScreenshot: `data:image/png;base64,${rawPreviewB64}`,
+    previewScreenshot: `data:image/jpeg;base64,${previewBase64}`,
   };
 }
 
@@ -728,5 +797,11 @@ export async function captureAndroidApp(req: AndroidCaptureRequest): Promise<Des
     }
   }
 
-  return captureAndroidNative(device.serial, req.screenName, req.targetWidth ?? 390);
+  return captureAndroidNative(
+    device.serial,
+    req.screenName,
+    req.targetWidth ?? 390,
+    req.fullScroll ?? true,
+    req.maxScrolls ?? 5
+  );
 }

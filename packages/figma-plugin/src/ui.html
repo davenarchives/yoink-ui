@@ -445,6 +445,11 @@
         </div>
         <div id="android-batch-list" class="routes-box hidden"></div>
       </div>
+
+      <label class="checkbox-row" style="margin-bottom: 4px">
+        <input id="android-full-scroll-check" type="checkbox" checked />
+        <span>Auto-scroll &amp; stitch full scrollable screen (no debug APK needed)</span>
+      </label>
     </div>
 
     <!-- Tab 4: Capture ID -->
@@ -543,6 +548,7 @@
       const androidSnapLabel = document.getElementById('android-snap-label');
       const androidSnapBtn = document.getElementById('android-snap-btn');
       const androidBatchList = document.getElementById('android-batch-list');
+      const androidFullScrollCheck = document.getElementById('android-full-scroll-check');
 
       function getServerUrl() {
         return serverInput.value.trim().replace(/\/$/, '') || 'http://localhost:4000';
@@ -853,15 +859,25 @@
       androidSnapBtn.addEventListener('click', async () => {
         const serial = androidDeviceSelect.value || undefined;
         const mode = androidEngineSelect.value;
+        const fullScroll = androidFullScrollCheck.checked;
         const customLabel = androidSnapLabel.value.trim();
         androidSnapBtn.disabled = true;
         setProgress(25);
-        setStatus('Capturing current Android screen via ADB...');
+        setStatus(
+          fullScroll
+            ? 'Auto-scrolling & stitching Android screen via ADB...'
+            : 'Capturing current Android screen via ADB...'
+        );
         try {
           const res = await fetch(getServerUrl() + '/api/android/capture', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ serial, mode, screenName: customLabel || undefined }),
+            body: JSON.stringify({
+              serial,
+              mode,
+              fullScroll,
+              screenName: customLabel || undefined,
+            }),
           });
           const doc = await res.json();
           if (!res.ok) throw new Error(doc.error || 'Android snap failed');
@@ -1031,11 +1047,16 @@
               return;
             }
 
-            setStatus('Capturing current Android screen via ADB...');
+            const fullScroll = androidFullScrollCheck.checked;
+            setStatus(
+              fullScroll
+                ? 'Auto-scrolling & stitching full Android screen via ADB...'
+                : 'Capturing current Android screen via ADB...'
+            );
             const res = await fetch(server + '/api/android/capture', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ serial, mode }),
+              body: JSON.stringify({ serial, mode, fullScroll }),
             });
             const doc = await res.json();
             if (!res.ok) throw new Error(doc.error || 'Android capture failed');
