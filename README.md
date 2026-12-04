@@ -1,4 +1,8 @@
-# YonkUI
+<p align="center">
+  <img src="docs/icon.png" alt="YonkUI App Icon" width="96" height="96" />
+</p>
+
+<h1 align="center">YonkUI</h1>
 
 **Yoink any live website, Electron/Tauri desktop app, or Android APK straight into editable Figma designs — 100% locally, no cloud account or subscription required.**
 
