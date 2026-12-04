@@ -1,0 +1,9 @@
+node_modules/
+.git/
+packages/web-app/dist/
+packages/figma-plugin/dist/
+packages/schema/dist/
+packages/capture-server/dist/
+*.log
+.env
+.env.local

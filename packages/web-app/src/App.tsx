@@ -19,6 +19,8 @@ import { NodeInspector } from './components/NodeInspector';
 
 type ViewportPreset = 'desktop' | 'tablet' | 'mobile';
 
+const API_BASE = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 const SAMPLES = [
   'https://example.com',
   'https://linear.app',
@@ -51,7 +53,7 @@ export function App() {
     setError(null);
 
     try {
-      const endpoint = crawlSite ? '/api/capture-site' : '/api/capture';
+      const endpoint = `${API_BASE}${crawlSite ? '/api/capture-site' : '/api/capture'}`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -95,7 +97,7 @@ export function App() {
     try {
       const port = Number(cdpPort) || 9222;
       if (exePath.trim()) {
-        const launchRes = await fetch('/api/desktop/launch', {
+        const launchRes = await fetch(`${API_BASE}/api/desktop/launch`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ exePath: exePath.trim(), port }),
@@ -104,7 +106,7 @@ export function App() {
         if (!launchRes.ok) throw new Error(launchData.error || 'Failed to launch app');
       }
 
-      const res = await fetch('/api/desktop/capture', {
+      const res = await fetch(`${API_BASE}/api/desktop/capture`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ port, fullPage: false, includeAutoLayout }),

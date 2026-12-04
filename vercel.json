@@ -1,0 +1,6 @@
+{
+  "buildCommand": "npm run build -w @ui-figma/schema && npm run build -w @ui-figma/web-app",
+  "outputDirectory": "packages/web-app/dist",
+  "installCommand": "npm ci",
+  "framework": "vite"
+}

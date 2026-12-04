@@ -17,17 +17,46 @@ import {
   type DesktopCaptureTabsRequest,
 } from './desktop.js';
 import { captureAndroidApp, listAndroidDevices } from './android.js';
+import {
+  assertSafeTargetUrl,
+  ConcurrencyQueue,
+  createRateLimiter,
+  IS_CLOUD_MODE,
+  requireLocalMode,
+} from './security.js';
 
 const PORT = Number(process.env.PORT) || 4000;
-const MAX_CACHED_CAPTURES = 25;
+const MAX_CACHED_CAPTURES = 30;
+const CAPTURE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors({ origin: true }));
 app.use(express.json({ limit: '50mb' }));
 
-// In-memory LRU stores so the Figma plugin can fetch captures by ID
-const captureStore = new Map<string, DesignDocument>();
-const siteStore = new Map<string, SiteDocument>();
+const captureRateLimit = createRateLimiter({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  maxRequests: Number(process.env.RATE_LIMIT_MAX) || (IS_CLOUD_MODE ? 25 : 200),
+});
+
+const captureQueue = new ConcurrencyQueue(
+  Number(process.env.MAX_CONCURRENT_CAPTURES) || 2,
+  Number(process.env.MAX_QUEUED_CAPTURES) || 10
+);
+
+// In-memory LRU + TTL stores so the Figma plugin can fetch captures by ID
+const captureStore = new Map<string, { doc: DesignDocument; expiresAt: number }>();
+const siteStore = new Map<string, { site: SiteDocument; expiresAt: number }>();
+
+function pruneExpired() {
+  const now = Date.now();
+  for (const [k, v] of captureStore.entries()) {
+    if (v.expiresAt <= now) captureStore.delete(k);
+  }
+  for (const [k, v] of siteStore.entries()) {
+    if (v.expiresAt <= now) siteStore.delete(k);
+  }
+}
 
 function normalizeUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -35,35 +64,41 @@ function normalizeUrl(raw: string): string {
 }
 
 function saveCapture(doc: DesignDocument) {
+  pruneExpired();
   if (captureStore.size >= MAX_CACHED_CAPTURES) {
     const oldestKey = captureStore.keys().next().value;
     if (oldestKey) captureStore.delete(oldestKey);
   }
-  captureStore.set(doc.id, doc);
+  captureStore.set(doc.id, { doc, expiresAt: Date.now() + CAPTURE_TTL_MS });
 }
 
 function saveSite(site: SiteDocument) {
-  if (siteStore.size >= 10) {
+  pruneExpired();
+  if (siteStore.size >= 12) {
     const oldestKey = siteStore.keys().next().value;
     if (oldestKey) siteStore.delete(oldestKey);
   }
-  siteStore.set(site.id, site);
+  siteStore.set(site.id, { site, expiresAt: Date.now() + CAPTURE_TTL_MS });
 }
 
 app.get('/api/health', (_req, res) => {
+  pruneExpired();
   res.json({
     status: 'ok',
     service: 'yonkui-capture-server',
     version: '1.0.0',
+    mode: IS_CLOUD_MODE ? 'cloud' : 'local',
+    queue: captureQueue.stats,
     cachedCaptures: captureStore.size,
     cachedSites: siteStore.size,
   });
 });
 
 app.get('/api/captures', (_req, res) => {
+  pruneExpired();
   const list = Array.from(captureStore.values())
     .reverse()
-    .map(({ id, url, title, capturedAt, viewport, stats }) => ({
+    .map(({ doc: { id, url, title, capturedAt, viewport, stats } }) => ({
       id,
       url,
       title,
@@ -75,26 +110,27 @@ app.get('/api/captures', (_req, res) => {
 });
 
 app.get('/api/captures/:id', (req, res) => {
+  pruneExpired();
   const id = req.params.id;
   if (id.startsWith('site_')) {
-    const site = siteStore.get(id);
-    if (!site) {
-      res.status(404).json({ error: `Site capture "${id}" not found.` });
+    const entry = siteStore.get(id);
+    if (!entry) {
+      res.status(404).json({ error: `Site capture "${id}" not found or expired.` });
       return;
     }
-    res.json(site);
+    res.json(entry.site);
     return;
   }
 
-  const doc = captureStore.get(id);
-  if (!doc) {
-    res.status(404).json({ error: `Capture "${id}" not found.` });
+  const entry = captureStore.get(id);
+  if (!entry) {
+    res.status(404).json({ error: `Capture "${id}" not found or expired.` });
     return;
   }
-  res.json(doc);
+  res.json(entry.doc);
 });
 
-app.post('/api/discover', async (req, res) => {
+app.post('/api/discover', captureRateLimit, async (req, res) => {
   const { url, maxPages } = req.body as { url?: string; maxPages?: number };
   if (!url || typeof url !== 'string') {
     res.status(400).json({ error: 'Missing required "url" string.' });
@@ -102,32 +138,34 @@ app.post('/api/discover', async (req, res) => {
   }
 
   try {
-    const result = await discoverSiteRoutes(normalizeUrl(url), maxPages ?? 10);
+    const safeUrl = (await assertSafeTargetUrl(normalizeUrl(url))).href;
+    const result = await captureQueue.run(() => discoverSiteRoutes(safeUrl, maxPages ?? 10));
     res.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Route discovery failed';
-    res.status(500).json({ error: message });
+    res.status(400).json({ error: message });
   }
 });
 
-app.post('/api/capture', async (req, res) => {
+app.post('/api/capture', captureRateLimit, async (req, res) => {
   const body = req.body as Partial<CaptureRequest>;
   if (!body?.url || typeof body.url !== 'string') {
     res.status(400).json({ error: 'Missing required "url" string in request body.' });
     return;
   }
 
-  const url = normalizeUrl(body.url);
-
   try {
+    const url = (await assertSafeTargetUrl(normalizeUrl(body.url))).href;
     console.log(`[capture] Starting capture for ${url}...`);
-    const doc = await captureWebsite({
-      url,
-      viewport: body.viewport,
-      fullPage: body.fullPage,
-      includeAutoLayout: body.includeAutoLayout,
-      maxNodes: body.maxNodes,
-    });
+    const doc = await captureQueue.run(() =>
+      captureWebsite({
+        url,
+        viewport: body.viewport,
+        fullPage: body.fullPage,
+        includeAutoLayout: body.includeAutoLayout,
+        maxNodes: body.maxNodes,
+      })
+    );
     saveCapture(doc);
     console.log(
       `[capture] Done ${doc.id} (${doc.stats.totalNodes} nodes in ${doc.stats.durationMs}ms)`
@@ -135,30 +173,36 @@ app.post('/api/capture', async (req, res) => {
     res.json(doc);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown capture error';
-    console.error(`[capture] Failed for ${url}:`, message);
+    console.error(`[capture] Failed for ${body.url}:`, message);
     res.status(500).json({ error: message });
   }
 });
 
-app.post('/api/capture-site', async (req, res) => {
+app.post('/api/capture-site', captureRateLimit, async (req, res) => {
   const body = req.body as Partial<CaptureSiteRequest>;
   if (!body?.url || typeof body.url !== 'string') {
     res.status(400).json({ error: 'Missing required "url" string in request body.' });
     return;
   }
 
-  const url = normalizeUrl(body.url);
-
   try {
+    const url = (await assertSafeTargetUrl(normalizeUrl(body.url))).href;
+    if (body.urls) {
+      for (const u of body.urls) {
+        await assertSafeTargetUrl(normalizeUrl(u));
+      }
+    }
     console.log(`[capture-site] Crawling & capturing ${url} (max ${body.maxPages ?? 6} pages)...`);
-    const site = await captureSite({
-      url,
-      viewport: body.viewport,
-      fullPage: body.fullPage,
-      includeAutoLayout: body.includeAutoLayout,
-      urls: body.urls,
-      maxPages: body.maxPages,
-    });
+    const site = await captureQueue.run(() =>
+      captureSite({
+        url,
+        viewport: body.viewport,
+        fullPage: body.fullPage,
+        includeAutoLayout: body.includeAutoLayout,
+        urls: body.urls,
+        maxPages: body.maxPages,
+      })
+    );
     saveSite(site);
     console.log(
       `[capture-site] Done ${site.id} (${site.pages.length} pages, ${site.totalNodes} nodes in ${site.durationMs}ms)`
@@ -166,12 +210,12 @@ app.post('/api/capture-site', async (req, res) => {
     res.json(site);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Site capture failed';
-    console.error(`[capture-site] Failed for ${url}:`, message);
+    console.error(`[capture-site] Failed for ${body.url}:`, message);
     res.status(500).json({ error: message });
   }
 });
 
-app.get('/api/desktop/targets', async (req, res) => {
+app.get('/api/desktop/targets', requireLocalMode, async (req, res) => {
   const port = Number(req.query.port) || 9222;
   try {
     const targets = await listDesktopTargets(port);
@@ -185,7 +229,7 @@ app.get('/api/desktop/targets', async (req, res) => {
   }
 });
 
-app.post('/api/desktop/launch', async (req, res) => {
+app.post('/api/desktop/launch', requireLocalMode, async (req, res) => {
   const { exePath, port } = req.body as { exePath?: string; port?: number };
   if (!exePath || typeof exePath !== 'string') {
     res.status(400).json({ error: 'Missing required "exePath" string.' });
@@ -202,7 +246,7 @@ app.post('/api/desktop/launch', async (req, res) => {
   }
 });
 
-app.post('/api/desktop/capture', async (req, res) => {
+app.post('/api/desktop/capture', requireLocalMode, async (req, res) => {
   const body = req.body as DesktopCaptureRequest;
   try {
     console.log(`[desktop] Capturing live app window on CDP port ${body?.port ?? 9222}...`);
@@ -219,7 +263,7 @@ app.post('/api/desktop/capture', async (req, res) => {
   }
 });
 
-app.post('/api/desktop/capture-tabs', async (req, res) => {
+app.post('/api/desktop/capture-tabs', requireLocalMode, async (req, res) => {
   const body = req.body as DesktopCaptureTabsRequest;
   try {
     console.log(
@@ -238,7 +282,7 @@ app.post('/api/desktop/capture-tabs', async (req, res) => {
   }
 });
 
-app.get('/api/android/devices', async (_req, res) => {
+app.get('/api/android/devices', requireLocalMode, async (_req, res) => {
   try {
     const devices = await listAndroidDevices();
     res.json({ devices });
@@ -248,7 +292,7 @@ app.get('/api/android/devices', async (_req, res) => {
   }
 });
 
-app.post('/api/android/capture', async (req, res) => {
+app.post('/api/android/capture', requireLocalMode, async (req, res) => {
   const body = req.body as AndroidCaptureRequest;
   try {
     console.log(

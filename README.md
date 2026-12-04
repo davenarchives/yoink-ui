@@ -57,3 +57,20 @@ npm run dev
    - **Website**: Enter any URL and click **Discover Pages** or **Yoink into Figma**.
    - **Desktop**: Launch your Electron/Tauri app with CDP port `9222` (or run `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"; & "path\to\app.exe"`), click **Scan Open App Windows**, and capture **All Sidebar / Navbar Tabs** or **Multi-Screen Batch**.
    - **Mobile APK**: Plug in an Android phone (USB Debugging) or start an Emulator, click **Scan ADB**, and snap screens with **`+ Snap Phone`**.
+
+---
+
+## Deploying to Production
+
+YonkUI uses a **Cloud + Local Bridge** model:
+
+1. **Capture Server (Railway / Fly.io / Render via Docker)**
+   - Connect this GitHub repo to **Railway** (uses [railway.json](railway.json) and [Dockerfile](Dockerfile) automatically).
+   - `YONKUI_CLOUD_MODE=true` is enabled by default in Docker: activates **SSRF protection** (blocks private/loopback IPs), **per-IP rate limiting**, **Playwright concurrency queuing**, and **30-minute TTL cache eviction**.
+2. **Web App (Vercel)**
+   - Import this GitHub repo into **Vercel** (uses [vercel.json](vercel.json)).
+   - Set environment variable `VITE_API_BASE_URL=https://your-capture-server.up.railway.app`.
+3. **Figma Community Plugin**
+   - Add your HTTPS capture server domain to `packages/figma-plugin/manifest.json` → `networkAccess.allowedDomains`, rebuild (`npm run build`), and publish from Figma Desktop.
+   - Users capturing **Desktop Apps** or **Mobile APKs** simply run `npm run dev:server` locally and point the plugin to `http://localhost:4000`.
+
