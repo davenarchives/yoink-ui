@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --bg: #18181b;
+        --surface: #232328;
+        --border: #32323a;
+        --text: #f4f4f6;
+        --muted: #9ca3af;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px;
+        width: 320px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 12px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .brand-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #0d99ff, #8b5cf6);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        color: white;
+      }
+      .pill {
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 99px;
+        background: rgba(34, 197, 94, 0.14);
+        color: #86efac;
+        border: 1px solid rgba(34, 197, 94, 0.35);
+      }
+      .desc {
+        color: var(--muted);
+        line-height: 1.45;
+        margin: 0 0 12px;
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 6px 0;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .btn {
+        width: 100%;
+        height: 36px;
+        border: none;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #0d99ff, #6366f1);
+        color: white;
+        font-weight: 600;
+        font-size: 12.5px;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        height: 32px;
+        font-size: 11.5px;
+        margin-top: 0;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .status {
+        margin-top: 10px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+      .status.ok {
+        border-color: rgba(34, 197, 94, 0.5);
+        color: #86efac;
+      }
+      .status.error {
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #fca5a5;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="brand">
+        <span class="brand-dot">Y</span>
+        <span>YonkUI</span>
+      </div>
+      <span class="pill">Zero Server</span>
+    </div>
+
+    <p class="desc">
+      Capture this active Chrome tab (works on logged-in dashboards &amp; localhost) and paste or drop into the <strong>YonkUI</strong> Figma plugin.
+    </p>
+
+    <label class="checkbox-row">
+      <input id="full-page-check" type="checkbox" checked />
+      <span>Capture full scrollable page</span>
+    </label>
+    <label class="checkbox-row">
+      <input id="auto-layout-check" type="checkbox" checked />
+      <span>Extract Flexbox Auto Layout metadata</span>
+    </label>
+
+    <button id="yoink-btn" class="btn">Yoink This Tab</button>
+
+    <div id="export-actions" class="actions hidden">
+      <button id="copy-btn" class="btn btn-secondary" style="flex: 1">Copy for Figma</button>
+      <button id="download-btn" class="btn btn-secondary" style="flex: 1">Save .yonkui.json</button>
+    </div>
+
+    <div id="status" class="status">Ready. Click <strong>Yoink This Tab</strong> to extract editable layers.</div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

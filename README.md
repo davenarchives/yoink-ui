@@ -74,7 +74,15 @@ This starts two local services:
 
 ## How to Use
 
-### 1. Capture Websites (`Website` tab)
+### 1. Capture Websites — Zero-Server Chrome Extension *(Recommended)*
+Works on **any** open Chrome tab (including logged-in dashboards, `localhost:3000`, and Cloudflare-protected sites) with **no capture server running**:
+1. Open `chrome://extensions` in Chrome / Edge / Brave / Opera.
+2. Enable **Developer mode** (top-right toggle).
+3. Click **Load unpacked** → select `yoink-ui/packages/chrome-extension`.
+4. Open any webpage → click the **YonkUI** extension icon → click **Yoink This Tab** (auto-copies to clipboard or click **Save `.yonkui.json`**).
+5. In Figma’s **YonkUI** plugin → **`JSON`** tab → paste (`Ctrl + V`) or drag & drop the `.yonkui.json` file → click **Yoink into Figma**!
+
+### 2. Capture Websites via Local Server (`Website` tab)
 1. Paste any URL (e.g. `https://stripe.com` or `http://localhost:3000`).
 2. Choose **Capture Mode**:
    - **Full Site (Page-by-Page)**: Click **Discover Pages** to pick which internal navigation routes to include, or hit **Yoink into Figma** to auto-crawl them into one organized Frame.
@@ -142,7 +150,8 @@ Then inside Figma’s **YonkUI** plugin (**Desktop** tab):
 | `packages/schema` | Shared Design Intermediate Representation (`DesignDocument`, `SiteDocument`, `DesignNode`, `StyleGuide`) |
 | `packages/capture-server` | Node.js + Express + Playwright + ADB capture engine (`:4000`) |
 | `packages/web-app` | React + Vite dark-mode design inspector (`:5173`) |
-| `packages/figma-plugin` | **YonkUI** Figma Plugin (`manifest.json`, `code.ts`, `ui.html`) with persistent `clientStorage` settings |
+| `packages/figma-plugin` | **YonkUI** Figma Plugin (`manifest.json`, `code.ts`, `ui.html`) with persistent `clientStorage` settings & drag-and-drop JSON |
+| `packages/chrome-extension` | **YonkUI** Chrome Extension (Manifest V3) — zero-server tab capture for public, logged-in, and `localhost` web apps |
 
 ---
 

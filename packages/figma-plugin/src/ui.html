@@ -270,6 +270,22 @@
         background: var(--border);
         margin: 10px 0;
       }
+      .drop-zone {
+        border: 1.5px dashed var(--border);
+        border-radius: 7px;
+        padding: 12px;
+        text-align: center;
+        color: var(--muted);
+        background: var(--input);
+        cursor: pointer;
+        margin-bottom: 8px;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .drop-zone.dragover {
+        border-color: var(--accent);
+        background: rgba(13, 153, 255, 0.08);
+        color: var(--text);
+      }
       .hidden {
         display: none;
       }
@@ -460,11 +476,15 @@
       </div>
     </div>
 
-    <!-- Tab 5: Paste JSON -->
+    <!-- Tab 5: Paste or Drop JSON (Works 100% offline with YonkUI Chrome Extension) -->
     <div id="panel-json" class="hidden">
+      <div id="json-drop-zone" class="drop-zone">
+        Drop a <strong>.yonkui.json</strong> file here (or click to browse)
+        <input id="json-file-input" type="file" accept=".json,application/json" class="hidden" />
+      </div>
       <div class="field">
-        <label for="json-input">Design JSON (works 100% offline)</label>
-        <textarea id="json-input" placeholder="Paste JSON exported from the YonkUI Web App..."></textarea>
+        <label for="json-input">Or paste JSON from YonkUI Chrome Extension / Web App</label>
+        <textarea id="json-input" placeholder="Paste JSON copied from the YonkUI Chrome Extension..."></textarea>
       </div>
     </div>
 
@@ -549,6 +569,29 @@
       const androidSnapBtn = document.getElementById('android-snap-btn');
       const androidBatchList = document.getElementById('android-batch-list');
       const androidFullScrollCheck = document.getElementById('android-full-scroll-check');
+      const jsonDropZone = document.getElementById('json-drop-zone');
+      const jsonFileInput = document.getElementById('json-file-input');
+      const jsonTextarea = document.getElementById('json-input');
+
+      async function loadJsonFile(file) {
+        if (!file) return;
+        const text = await file.text();
+        jsonTextarea.value = text;
+        setStatus(`Loaded "${file.name}". Click Yoink into Figma!`, 'ok');
+      }
+
+      jsonDropZone.addEventListener('click', () => jsonFileInput.click());
+      jsonFileInput.addEventListener('change', (e) => loadJsonFile(e.target.files?.[0]));
+      jsonDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        jsonDropZone.classList.add('dragover');
+      });
+      jsonDropZone.addEventListener('dragleave', () => jsonDropZone.classList.remove('dragover'));
+      jsonDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        jsonDropZone.classList.remove('dragover');
+        loadJsonFile(e.dataTransfer?.files?.[0]);
+      });
 
       function getServerUrl() {
         return serverInput.value.trim().replace(/\/$/, '') || 'http://localhost:4000';

@@ -11,7 +11,7 @@
     "dev:server": "npm run dev -w @ui-figma/capture-server",
     "dev:web": "npm run dev -w @ui-figma/web-app",
     "dev:plugin": "npm run dev -w @ui-figma/figma-plugin",
-    "build": "npm run build -w @ui-figma/schema && npm run build -w @ui-figma/capture-server && npm run build -w @ui-figma/web-app && npm run build -w @ui-figma/figma-plugin",
+    "build": "npm run build -w @ui-figma/schema && npm run build -w @ui-figma/capture-server && npm run build -w @ui-figma/web-app && npm run build -w @ui-figma/figma-plugin && npm run build -w @ui-figma/chrome-extension",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
