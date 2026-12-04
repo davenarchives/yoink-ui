@@ -1,26 +1,139 @@
 # YonkUI
 
-**Yoink any live website, Electron/Tauri desktop app, or Android APK straight into editable Figma designs.**
+**Yoink any live website, Electron/Tauri desktop app, or Android APK straight into editable Figma designs — 100% locally, no cloud account or subscription required.**
 
-YonkUI extracts real editable frames, typography, fills, linear & radial gradients, layer blurs, strokes, corner radii, shadows, embedded images (PNG/JPEG/WebP/AVIF/`blob:`/custom protocols), SVGs, YouTube/video frames, Flexbox Auto Layout, and generates an editorial **1132 × 711 Brand & Style Guide card** (Main Font, `Aa–Zz`, `0–9`, 5-swatch Color Palette, Logo on a 7×7 grid, and App Prototype preview).
-
----
-
-## Features
-
-- **Website Capture**: Single page or **Full Site (Page-by-Page)** auto-crawler with route discovery and Desktop / Tablet / Mobile viewport presets.
-- **Desktop App Capture (Electron / Tauri / WebView2)**: Attaches via Chrome DevTools Protocol (CDP) to capture live desktop windows, **auto-click all sidebar/navbar tabs**, or snap custom screens (`Details`, `Watch`, `Readers`) in **Multi-Screen Batch** mode.
-- **Mobile APK Capture (Android ADB)**:
-  - **WebView CDP over ADB** (`adb forward`) for 100% pixel-perfect editable Capacitor / Tauri Mobile / Cordova apps.
-  - **Native Android UIAutomator + Screenshot Enricher** for any native Android APK.
-- **Editorial Style Guide Card (`1132 × 711`)**: Automatically extracts typography, 5 distinct brand colors, app logo, and prototype preview.
-- **Offline JSON & Capture ID Import**: Inspect layers in the Web App (`:5173`) and import into Figma via Capture ID or offline JSON.
+YonkUI converts live UIs into native editable Figma frames, text layers, typography, fills, linear & radial gradients, layer blurs, strokes, corner radii, shadows, embedded images (PNG, JPEG, WebP, AVIF, `blob:`, custom Tauri protocols), inline SVGs, YouTube/video frames, optional Flexbox Auto Layout, and an automatic **`1132 × 711` Style Guide card**.
 
 ---
 
-## Monorepo Architecture
+## Showcase
 
-| Package | Role |
+### Auto-Generated Editorial Style Guide (`1132 × 711`)
+Automatically extracts the **Main Font**, `Aa–Zz` & `0–9` specimens, a **5-swatch Color Palette**, the **App Logo** on a 7×7 construction grid, and a framed **App Prototype Preview**:
+
+![YonkUI Editorial Style Guide Card](docs/screenshots/style-guide.png)
+
+### Desktop App Multi-Tab & Full-Page Capture (Electron / Tauri)
+Auto-clicks every sidebar/navbar tab or snaps custom screens (`Details`, `Watch`, `Readers`) into a clean transparent Figma Frame:
+
+| Multi-Tab Showcase Board | Full-Page Desktop Capture | Mobile APK Capture (ADB) |
+| :---: | :---: | :---: |
+| ![Multi-Tab Desktop Capture](docs/screenshots/desktop-multitab.jpg) | ![Full-Page Desktop Capture](docs/screenshots/desktop-capture.png) | ![Mobile APK Capture](docs/screenshots/mobile-capture.png) |
+
+---
+
+## Prerequisites
+
+- **Node.js 20+** — https://nodejs.org
+- **Figma Desktop App** (required for loading local development plugins; Figma in the browser cannot load `manifest.json`) — https://www.figma.com/downloads/
+- *(Optional, for Mobile APK capture only)* **Android Platform Tools (`adb`)** — included with Android Studio, or downloadable standalone from Google.
+
+---
+
+## Step-by-Step Setup
+
+### Step 1: Clone, Install & Build
+
+```bash
+git clone https://github.com/davenarchives/yoink-ui.git
+cd yoink-ui
+npm install
+npx playwright install chromium
+npm run build
+```
+
+### Step 2: Start the Local YonkUI Server & Web Inspector
+
+```bash
+npm run dev
+```
+
+This starts two local services:
+- **YonkUI Capture Server**: `http://localhost:4000` (powers the Figma plugin)
+- **YonkUI Web Inspector**: `http://localhost:5173` (optional browser preview + layer tree + JSON exporter)
+
+> Keep this terminal window open while using the Figma plugin.
+
+### Step 3: Load the YonkUI Plugin in Figma Desktop
+
+1. Open any Design file in **Figma Desktop**.
+2. Press **`Ctrl + /`** (macOS: **`⌘ + /`**), type **`Import plugin from manifest`**, and press **Enter**.
+   *(Or click the **Figma icon** in the top-left → **Plugins** → **Development** → **Import plugin from manifest...**)*
+3. Select:
+   ```
+   yoink-ui/packages/figma-plugin/manifest.json
+   ```
+4. Run the plugin anytime via **`Ctrl + /` → `YonkUI`**.
+5. Check the top-right pill in the plugin — it should show a green **`Server Online`** dot.
+
+---
+
+## How to Use
+
+### 1. Capture Websites (`Website` tab)
+1. Paste any URL (e.g. `https://stripe.com` or `http://localhost:3000`).
+2. Choose **Capture Mode**:
+   - **Full Site (Page-by-Page)**: Click **Discover Pages** to pick which internal navigation routes to include, or hit **Yoink into Figma** to auto-crawl them into one organized Frame.
+   - **Single Page Only**: Captures just the entered URL.
+3. Choose **Viewport**: `Desktop (1440×900)`, `Tablet (768×1024)`, or `Mobile (390×844)`.
+4. Click **Yoink into Figma**, then press **`Shift + 2`** in Figma to zoom straight to your imported design.
+
+---
+
+### 2. Capture Desktop Apps (`Desktop` tab — Electron / Tauri / WebView2)
+
+To let YonkUI read live DOM & CSS layers from a desktop app, open the app with **Chrome DevTools Protocol (CDP)** enabled on port `9222`:
+
+- **For Tauri / WebView2 apps on Windows (PowerShell):**
+  ```powershell
+  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"; & "C:\Path\To\YourApp.exe"
+  ```
+- **For Electron apps (VS Code, Discord, custom Electron apps):**
+  ```powershell
+  & "C:\Path\To\YourApp.exe" --remote-debugging-port=9222
+  ```
+  *(Tip: Close any already-running instance of the app first — single-instance apps ignore new flags if already open.)*
+
+Then inside Figma’s **YonkUI** plugin (**Desktop** tab):
+1. Click **Scan Open App Windows** and pick your app window in **Target Window**.
+2. Choose **Desktop Capture Mode**:
+   - **All Sidebar / Navbar Tabs**: Automatically clicks through every sidebar/navbar icon and imports all tabs side-by-side.
+   - **Multi-Screen Batch**: Navigate to deeper screens manually (e.g. `Details`, `Watch`, `Reader`, `Settings`), type a name, click **`+ Snap Screen`** for each one, then click **Yoink into Figma** to import the whole batch together.
+   - **Current Screen Only**: Imports the currently visible screen.
+3. Maximize your desktop app window before capturing if you want the widest responsive layout.
+
+---
+
+### 3. Capture Android APKs (`Mobile APK` tab — USB Phone or Emulator)
+
+1. Connect your Android phone via USB with **USB Debugging** enabled (or start an **Android Studio Emulator**) and open the app.
+2. In Figma’s **YonkUI** plugin (**Mobile APK** tab), click **Scan ADB**:
+   - **`WebView CDP Ready`** *(best quality)*: Shown for debuggable WebView / Capacitor / Tauri Mobile APKs — extracts 100% pixel-perfect editable DOM, CSS, fonts, and SVGs via `adb forward`.
+   - **`Native UIAutomator`**: Fallback for release APKs or native Kotlin/Java apps — dumps the live Android UI hierarchy and enriches it with colors & cropped images from `adb screencap`.
+3. Use **Multi-Screen Batch (`+ Snap Phone`)** to tap through Onboarding, Home, Details, and Profile on your phone, snapping each screen, then click **Yoink into Figma** to lay them out in a clean 4-column Figma grid.
+
+---
+
+### 4. Offline JSON & Capture ID (`ID` / `JSON` tabs)
+- Open the Web Inspector at `http://localhost:5173` to browse layers, compare extracted layers vs. original screenshot, and copy a **Capture ID** (`cap_...` / `site_...`) or download/copy the **Design JSON** to import offline anytime.
+
+---
+
+## Troubleshooting
+
+| Issue | Fix |
+| --- | --- |
+| Plugin shows **`Server Offline`** | Make sure `npm run dev` is running in your terminal and **YonkUI Capture Server** is set to `http://localhost:4000`. |
+| Can’t find **Import plugin from manifest...** | You must use the **Figma Desktop app**, not figma.com in a web browser. |
+| Desktop app won’t connect on port `9222` | Close all background instances of the app in Task Manager first, then start it with the PowerShell CDP command above. |
+| Android APK shows **Native UIAutomator** instead of **WebView CDP Ready** | Release APKs disable WebView DevTools. For your own Capacitor/Tauri/WebView apps, install the **debug APK** (`adb install -r app-debug.apk`) to unlock full WebView CDP layers. |
+| Imported design looks tiny / off-screen | Press **`Shift + 2`** in Figma to **Zoom to Selection**. |
+
+---
+
+## Monorepo Structure
+
+| Package | Description |
 | --- | --- |
 | `packages/schema` | Shared Design Intermediate Representation (`DesignDocument`, `SiteDocument`, `DesignNode`, `StyleGuide`) |
 | `packages/capture-server` | Node.js + Express + Playwright + ADB capture engine (`:4000`) |
@@ -29,48 +142,6 @@ YonkUI extracts real editable frames, typography, fills, linear & radial gradien
 
 ---
 
-## Quick Start
+## License
 
-### 1. Install dependencies & Playwright Chromium
-
-```bash
-npm install
-npx playwright install chromium
-npm run build
-```
-
-### 2. Start the YonkUI Capture Server & Web App
-
-```bash
-npm run dev
-```
-
-- **Web App Inspector**: http://localhost:5173
-- **Capture Server API**: http://localhost:4000
-
-### 3. Load YonkUI in Figma Desktop
-
-1. Open **Figma Desktop** → **Plugins** → **Development** → **Import plugin from manifest...**
-2. Select `packages/figma-plugin/manifest.json`.
-3. Run **YonkUI** from your Development plugins menu.
-4. Pick a tab:
-   - **Website**: Enter any URL and click **Discover Pages** or **Yoink into Figma**.
-   - **Desktop**: Launch your Electron/Tauri app with CDP port `9222` (or run `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"; & "path\to\app.exe"`), click **Scan Open App Windows**, and capture **All Sidebar / Navbar Tabs** or **Multi-Screen Batch**.
-   - **Mobile APK**: Plug in an Android phone (USB Debugging) or start an Emulator, click **Scan ADB**, and snap screens with **`+ Snap Phone`**.
-
----
-
-## Deploying to Production
-
-YonkUI uses a **Cloud + Local Bridge** model:
-
-1. **Capture Server (Railway / Fly.io / Render via Docker)**
-   - Connect this GitHub repo to **Railway** (uses [railway.json](railway.json) and [Dockerfile](Dockerfile) automatically).
-   - `YONKUI_CLOUD_MODE=true` is enabled by default in Docker: activates **SSRF protection** (blocks private/loopback IPs), **per-IP rate limiting**, **Playwright concurrency queuing**, and **30-minute TTL cache eviction**.
-2. **Web App (Vercel)**
-   - Import this GitHub repo into **Vercel** (uses [vercel.json](vercel.json)).
-   - Set environment variable `VITE_API_BASE_URL=https://your-capture-server.up.railway.app`.
-3. **Figma Community Plugin**
-   - Add your HTTPS capture server domain to `packages/figma-plugin/manifest.json` → `networkAccess.allowedDomains`, rebuild (`npm run build`), and publish from Figma Desktop.
-   - Users capturing **Desktop Apps** or **Mobile APKs** simply run `npm run dev:server` locally and point the plugin to `http://localhost:4000`.
-
+MIT
