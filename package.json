@@ -1,0 +1,21 @@
+{
+  "name": "yonkui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YonkUI — Convert live websites, Electron/Tauri desktop apps, and Android APKs into editable Figma designs.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w @ui-figma/capture-server\" \"npm run dev -w @ui-figma/web-app\"",
+    "dev:server": "npm run dev -w @ui-figma/capture-server",
+    "dev:web": "npm run dev -w @ui-figma/web-app",
+    "dev:plugin": "npm run dev -w @ui-figma/figma-plugin",
+    "build": "npm run build -w @ui-figma/schema && npm run build -w @ui-figma/capture-server && npm run build -w @ui-figma/web-app && npm run build -w @ui-figma/figma-plugin",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

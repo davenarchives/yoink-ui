@@ -1,0 +1,16 @@
+{
+  "name": "YonkUI",
+  "id": "yonkui-figma-plugin",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": [
+      "http://localhost:4000"
+    ],
+    "reasoning": "Connect to the YonkUI capture server to convert websites, desktop apps, and mobile APKs into editable Figma designs."
+  }
+}

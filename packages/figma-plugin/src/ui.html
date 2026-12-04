@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --bg: #18181b;
+        --surface: #232328;
+        --input: #111114;
+        --border: #32323a;
+        --text: #f4f4f6;
+        --muted: #9ca3af;
+        --accent: #0d99ff;
+        --accent-hover: #28a7ff;
+        --ok: #22c55e;
+        --err: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 12px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 11px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .brand-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #0d99ff, #8b5cf6);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        color: white;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        padding: 3px 8px;
+        border-radius: 99px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .status-pill:hover {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .dot.online {
+        background: var(--ok);
+        box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+      }
+      .dot.offline {
+        background: var(--err);
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 2px;
+        background: var(--input);
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        margin-bottom: 12px;
+      }
+      .tab {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        padding: 6px 2px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 10.5px;
+        font-weight: 500;
+        transition: background 0.12s, color 0.12s;
+      }
+      .tab.active {
+        background: var(--surface);
+        color: var(--text);
+      }
+      .field {
+        margin-bottom: 9px;
+      }
+      label {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        margin-bottom: 4px;
+      }
+      input[type='text'],
+      select,
+      textarea {
+        width: 100%;
+        background: var(--input);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        padding: 8px 10px;
+        font-size: 12px;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--accent);
+      }
+      textarea {
+        height: 150px;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 6px 0;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .btn {
+        width: 100%;
+        height: 36px;
+        border: none;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #0d99ff, #6366f1);
+        color: white;
+        font-weight: 600;
+        font-size: 12.5px;
+        cursor: pointer;
+        transition: opacity 0.15s;
+      }
+      .btn:hover:not(:disabled) {
+        opacity: 0.92;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        height: 31px;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+      .btn-secondary:hover:not(:disabled) {
+        border-color: #4b4b57;
+      }
+      .routes-box {
+        background: var(--input);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 8px;
+        max-height: 110px;
+        overflow-y: auto;
+        margin-bottom: 8px;
+      }
+      .route-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 0;
+        font-size: 11.5px;
+        color: var(--text);
+      }
+      .route-path {
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10.5px;
+        margin-left: auto;
+      }
+      .remove-btn {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 13px;
+        padding: 0 4px;
+        line-height: 1;
+      }
+      .remove-btn:hover {
+        color: var(--err);
+      }
+      .batch-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10.5px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .link-btn {
+        border: none;
+        background: transparent;
+        color: #60a5fa;
+        font-size: 10.5px;
+        cursor: pointer;
+        padding: 0;
+      }
+      .progress-track {
+        height: 3px;
+        background: var(--surface);
+        border-radius: 99px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+      .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #0d99ff, #8b5cf6);
+        transition: width 0.2s ease;
+      }
+      .status {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 11.5px;
+        color: var(--muted);
+        min-height: 36px;
+        line-height: 1.45;
+      }
+      .status.error {
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #fca5a5;
+      }
+      .status.ok {
+        border-color: rgba(34, 197, 94, 0.5);
+        color: #86efac;
+      }
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 10px 0;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="brand">
+        <span class="brand-dot">Y</span>
+        <span>YonkUI</span>
+      </div>
+      <button id="server-pill" type="button" class="status-pill" title="Click to re-check capture server">
+        <span id="server-dot" class="dot"></span>
+        <span id="server-pill-text">Checking...</span>
+      </button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="url">Website</button>
+      <button class="tab" data-tab="desktop">Desktop</button>
+      <button class="tab" data-tab="mobile">Mobile APK</button>
+      <button class="tab" data-tab="id">ID</button>
+      <button class="tab" data-tab="json">JSON</button>
+    </div>
+
+    <!-- Tab 1: Website -->
+    <div id="panel-url">
+      <div class="field">
+        <label for="url-input">Website URL</label>
+        <input id="url-input" type="text" value="https://example.com" placeholder="https://yourapp.vercel.app" />
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex: 1">
+          <label for="mode-select">Capture Mode</label>
+          <select id="mode-select">
+            <option value="site">Full Site (Page-by-Page)</option>
+            <option value="single">Single Page Only</option>
+          </select>
+        </div>
+        <div class="field" style="flex: 1">
+          <label for="viewport-select">Viewport</label>
+          <select id="viewport-select">
+            <option value="desktop">Desktop (1440×900)</option>
+            <option value="tablet">Tablet (768×1024)</option>
+            <option value="mobile">Mobile (390×844)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="site-options">
+        <div class="row" style="margin-bottom: 8px">
+          <div style="flex: 1">
+            <select id="max-pages-select" title="Max pages to crawl">
+              <option value="4">Up to 4 pages</option>
+              <option value="6" selected>Up to 6 pages</option>
+              <option value="8">Up to 8 pages</option>
+              <option value="12">Up to 12 pages</option>
+            </select>
+          </div>
+          <button id="discover-btn" type="button" class="btn btn-secondary" style="flex: 1">
+            Discover Pages
+          </button>
+        </div>
+        <div id="routes-container" class="routes-box hidden"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Desktop App -->
+    <div id="panel-desktop" class="hidden">
+      <div class="field">
+        <label for="exe-path">Electron / Tauri App (.exe path — optional)</label>
+        <div class="row">
+          <input id="exe-path" type="text" placeholder="C:\Program Files\MyApp\MyApp.exe" style="flex: 1" />
+          <button id="launch-app-btn" type="button" class="btn btn-secondary" style="width: 74px">
+            Launch
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field" style="width: 96px">
+          <label for="cdp-port">CDP Port</label>
+          <input id="cdp-port" type="text" value="9222" />
+        </div>
+        <div class="field" style="flex: 1">
+          <label>&nbsp;</label>
+          <button id="scan-desktop-btn" type="button" class="btn btn-secondary">
+            Scan Open App Windows
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex: 1">
+          <label for="desktop-mode-select">Desktop Capture Mode</label>
+          <select id="desktop-mode-select">
+            <option value="tabs">All Sidebar / Navbar Tabs</option>
+            <option value="batch">Multi-Screen Batch (Details, Watch, Readers)</option>
+            <option value="single">Current Screen Only</option>
+          </select>
+        </div>
+        <div class="field" id="desktop-max-tabs-wrap" style="width: 98px">
+          <label for="desktop-max-tabs">Max Tabs</label>
+          <select id="desktop-max-tabs">
+            <option value="4">4 tabs</option>
+            <option value="6" selected>6 tabs</option>
+            <option value="8">8 tabs</option>
+            <option value="12">12 tabs</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="desktop-batch-panel" class="hidden" style="margin-bottom: 8px">
+        <div class="row" style="margin-bottom: 6px">
+          <input id="snap-label-input" type="text" placeholder="Screen name (e.g. Details, Watch, Reader)" style="flex: 1" />
+          <button id="snap-screen-btn" type="button" class="btn btn-secondary" style="width: 108px">
+            + Snap Screen
+          </button>
+        </div>
+        <div id="batch-list" class="routes-box hidden"></div>
+      </div>
+
+      <div class="field">
+        <label for="desktop-target-select">Target Window</label>
+        <select id="desktop-target-select">
+          <option value="">Auto-pick active window (click Scan to list)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tab 3: Mobile APK (Android ADB) -->
+    <div id="panel-mobile" class="hidden">
+      <div class="row" style="margin-bottom: 9px">
+        <div style="flex: 1">
+          <label for="android-device-select">Android Phone / Emulator (ADB)</label>
+          <select id="android-device-select">
+            <option value="">Click Scan ADB (USB or Emulator)</option>
+          </select>
+        </div>
+        <div style="width: 92px">
+          <label>&nbsp;</label>
+          <button id="scan-android-btn" type="button" class="btn btn-secondary">
+            Scan ADB
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex: 1">
+          <label for="android-engine-select">Capture Engine</label>
+          <select id="android-engine-select">
+            <option value="auto">Auto (WebView CDP → Native)</option>
+            <option value="webview">WebView CDP Only</option>
+            <option value="native">Native Android UIAutomator</option>
+          </select>
+        </div>
+        <div class="field" style="width: 132px">
+          <label for="android-mode-select">Mode</label>
+          <select id="android-mode-select">
+            <option value="batch">Multi-Screen Batch</option>
+            <option value="single">Single Screen</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="android-batch-panel" style="margin-bottom: 8px">
+        <div class="row" style="margin-bottom: 6px">
+          <input id="android-snap-label" type="text" placeholder="Screen name (e.g. Home, Details, Profile)" style="flex: 1" />
+          <button id="android-snap-btn" type="button" class="btn btn-secondary" style="width: 108px">
+            + Snap Phone
+          </button>
+        </div>
+        <div id="android-batch-list" class="routes-box hidden"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Capture ID -->
+    <div id="panel-id" class="hidden">
+      <div class="field">
+        <label for="capture-id">Capture or Site ID (from YonkUI Web App)</label>
+        <input id="capture-id" type="text" placeholder="cap_... or site_..." />
+      </div>
+    </div>
+
+    <!-- Tab 5: Paste JSON -->
+    <div id="panel-json" class="hidden">
+      <div class="field">
+        <label for="json-input">Design JSON (works 100% offline)</label>
+        <textarea id="json-input" placeholder="Paste JSON exported from the YonkUI Web App..."></textarea>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Shared Server Endpoint -->
+    <div class="field" id="shared-server-field">
+      <label for="global-server-url">YonkUI Capture Server</label>
+      <input id="global-server-url" type="text" value="http://localhost:4000" placeholder="http://localhost:4000" />
+    </div>
+
+    <label class="checkbox-row">
+      <input id="style-guide-check" type="checkbox" checked />
+      <span>Include Style Guide card (1132×711 Typography, Colors &amp; Logo)</span>
+    </label>
+
+    <label class="checkbox-row" style="margin-bottom: 11px">
+      <input id="auto-layout-check" type="checkbox" />
+      <span>Apply experimental Auto Layout on Flex frames</span>
+    </label>
+
+    <button id="import-btn" class="btn">Yoink into Figma</button>
+
+    <div id="progress-track" class="progress-track hidden">
+      <div id="progress-bar" class="progress-bar"></div>
+    </div>
+
+    <div id="status" class="status">
+      Ready. Yoink any live website, Electron/Tauri desktop app, or Android APK into editable Figma layers.
+    </div>
+
+    <script>
+      let activeTab = 'url';
+      let snappedPages = [];
+      let androidSnappedPages = [];
+
+      const tabs = document.querySelectorAll('.tab');
+      const panels = {
+        url: document.getElementById('panel-url'),
+        desktop: document.getElementById('panel-desktop'),
+        mobile: document.getElementById('panel-mobile'),
+        id: document.getElementById('panel-id'),
+        json: document.getElementById('panel-json'),
+      };
+
+      const serverInput = document.getElementById('global-server-url');
+      const sharedServerField = document.getElementById('shared-server-field');
+      const serverPill = document.getElementById('server-pill');
+      const serverDot = document.getElementById('server-dot');
+      const serverPillText = document.getElementById('server-pill-text');
+      const urlInput = document.getElementById('url-input');
+      const exePathInput = document.getElementById('exe-path');
+      const cdpPortInput = document.getElementById('cdp-port');
+      const styleGuideCheck = document.getElementById('style-guide-check');
+      const autoLayoutCheck = document.getElementById('auto-layout-check');
+      const importBtn = document.getElementById('import-btn');
+      const statusEl = document.getElementById('status');
+      const progressTrack = document.getElementById('progress-track');
+      const progressBar = document.getElementById('progress-bar');
+
+      const modeSelect = document.getElementById('mode-select');
+      const siteOptions = document.getElementById('site-options');
+      const discoverBtn = document.getElementById('discover-btn');
+      const routesContainer = document.getElementById('routes-container');
+
+      const launchAppBtn = document.getElementById('launch-app-btn');
+      const scanDesktopBtn = document.getElementById('scan-desktop-btn');
+      const desktopTargetSelect = document.getElementById('desktop-target-select');
+      const desktopModeSelect = document.getElementById('desktop-mode-select');
+      const desktopMaxTabsWrap = document.getElementById('desktop-max-tabs-wrap');
+      const desktopBatchPanel = document.getElementById('desktop-batch-panel');
+      const snapLabelInput = document.getElementById('snap-label-input');
+      const snapScreenBtn = document.getElementById('snap-screen-btn');
+      const batchListEl = document.getElementById('batch-list');
+
+      const scanAndroidBtn = document.getElementById('scan-android-btn');
+      const androidDeviceSelect = document.getElementById('android-device-select');
+      const androidEngineSelect = document.getElementById('android-engine-select');
+      const androidModeSelect = document.getElementById('android-mode-select');
+      const androidBatchPanel = document.getElementById('android-batch-panel');
+      const androidSnapLabel = document.getElementById('android-snap-label');
+      const androidSnapBtn = document.getElementById('android-snap-btn');
+      const androidBatchList = document.getElementById('android-batch-list');
+
+      function getServerUrl() {
+        return serverInput.value.trim().replace(/\/$/, '') || 'http://localhost:4000';
+      }
+
+      function setStatus(text, kind) {
+        statusEl.textContent = text;
+        statusEl.className = 'status' + (kind ? ' ' + kind : '');
+      }
+
+      function setProgress(pct) {
+        if (pct === null) {
+          progressTrack.classList.add('hidden');
+          progressBar.style.width = '0%';
+        } else {
+          progressTrack.classList.remove('hidden');
+          progressBar.style.width = Math.max(4, Math.min(100, pct)) + '%';
+        }
+      }
+
+      function persistSettings() {
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: 'save-settings',
+              settings: {
+                serverUrl: serverInput.value.trim(),
+                lastUrl: urlInput.value.trim(),
+                lastExePath: exePathInput.value.trim(),
+                cdpPort: cdpPortInput.value.trim(),
+                includeStyleGuide: styleGuideCheck.checked,
+                applyAutoLayout: autoLayoutCheck.checked,
+              },
+            },
+          },
+          '*'
+        );
+      }
+
+      async function checkServerHealth() {
+        serverDot.className = 'dot';
+        serverPillText.textContent = 'Checking...';
+        try {
+          const res = await fetch(getServerUrl() + '/api/health');
+          if (!res.ok) throw new Error('offline');
+          serverDot.className = 'dot online';
+          serverPillText.textContent = 'Server Online';
+        } catch {
+          serverDot.className = 'dot offline';
+          serverPillText.textContent = 'Server Offline';
+        }
+      }
+
+      serverPill.addEventListener('click', checkServerHealth);
+      serverInput.addEventListener('change', () => {
+        persistSettings();
+        checkServerHealth();
+      });
+      [urlInput, exePathInput, cdpPortInput, styleGuideCheck, autoLayoutCheck].forEach((el) => {
+        el.addEventListener('change', persistSettings);
+      });
+
+      // Load persisted settings from Figma clientStorage on startup
+      parent.postMessage({ pluginMessage: { type: 'load-settings' } }, '*');
+      checkServerHealth();
+
+      modeSelect.addEventListener('change', () => {
+        siteOptions.classList.toggle('hidden', modeSelect.value !== 'site');
+      });
+
+      desktopModeSelect.addEventListener('change', () => {
+        const m = desktopModeSelect.value;
+        desktopMaxTabsWrap.classList.toggle('hidden', m !== 'tabs');
+        desktopBatchPanel.classList.toggle('hidden', m !== 'batch');
+      });
+
+      androidModeSelect.addEventListener('change', () => {
+        androidBatchPanel.classList.toggle('hidden', androidModeSelect.value !== 'batch');
+      });
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeTab = tab.dataset.tab;
+          tabs.forEach((t) => t.classList.toggle('active', t === tab));
+          Object.entries(panels).forEach(([k, el]) => {
+            el.classList.toggle('hidden', k !== activeTab);
+          });
+          sharedServerField.classList.toggle('hidden', activeTab === 'json');
+        });
+      });
+
+      function renderBatch(container, list, onRemove, onClear) {
+        container.innerHTML = '';
+        if (list.length === 0) {
+          container.classList.add('hidden');
+          return;
+        }
+        container.classList.remove('hidden');
+        const header = document.createElement('div');
+        header.className = 'batch-header';
+        header.innerHTML = `<span>${list.length} screen(s) queued</span>`;
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'link-btn';
+        clearBtn.textContent = 'Clear all';
+        clearBtn.onclick = onClear;
+        header.appendChild(clearBtn);
+        container.appendChild(header);
+
+        list.forEach((p, idx) => {
+          const row = document.createElement('div');
+          row.className = 'route-item';
+          const title = document.createElement('span');
+          title.textContent = `${idx + 1}. ${p.path || p.title}`;
+          const meta = document.createElement('span');
+          meta.className = 'route-path';
+          meta.textContent = `${p.stats?.totalNodes || 0} layers`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'remove-btn';
+          del.textContent = '×';
+          del.title = 'Remove screen';
+          del.onclick = () => onRemove(idx);
+          row.append(title, meta, del);
+          container.appendChild(row);
+        });
+      }
+
+      const renderDesktopBatch = () =>
+        renderBatch(
+          batchListEl,
+          snappedPages,
+          (i) => {
+            snappedPages.splice(i, 1);
+            renderDesktopBatch();
+          },
+          () => {
+            snappedPages = [];
+            renderDesktopBatch();
+          }
+        );
+
+      const renderAndroidBatch = () =>
+        renderBatch(
+          androidBatchList,
+          androidSnappedPages,
+          (i) => {
+            androidSnappedPages.splice(i, 1);
+            renderAndroidBatch();
+          },
+          () => {
+            androidSnappedPages = [];
+            renderAndroidBatch();
+          }
+        );
+
+      function populateDesktopTargets(targets) {
+        desktopTargetSelect.innerHTML = '';
+        if (!targets || targets.length === 0) {
+          desktopTargetSelect.innerHTML = '<option value="">No windows found</option>';
+          return;
+        }
+        targets.forEach((t) => {
+          const opt = document.createElement('option');
+          opt.value = t.url;
+          opt.textContent = `${t.title} (${t.url.slice(0, 36)})`;
+          desktopTargetSelect.appendChild(opt);
+        });
+      }
+
+      discoverBtn.addEventListener('click', async () => {
+        const url = urlInput.value.trim();
+        const maxPages = Number(document.getElementById('max-pages-select').value);
+        if (!url) {
+          setStatus('Please enter a website URL first.', 'error');
+          return;
+        }
+        discoverBtn.disabled = true;
+        setStatus('Discovering internal pages on ' + url + '...');
+        try {
+          const res = await fetch(getServerUrl() + '/api/discover', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, maxPages }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Discovery failed');
+          const routes = data.routes || [];
+          routesContainer.innerHTML = '';
+          routes.forEach((r) => {
+            const row = document.createElement('label');
+            row.className = 'route-item';
+            row.innerHTML = `<input type="checkbox" checked data-url="${r.url}" />
+              <span>${r.label}</span>
+              <span class="route-path">${r.path}</span>`;
+            routesContainer.appendChild(row);
+          });
+          routesContainer.classList.remove('hidden');
+          setStatus(`Found ${routes.length} page(s). Select pages and click Yoink into Figma!`, 'ok');
+        } catch (err) {
+          setStatus(err.message || 'Could not discover pages.', 'error');
+        } finally {
+          discoverBtn.disabled = false;
+        }
+      });
+
+      launchAppBtn.addEventListener('click', async () => {
+        const exePath = exePathInput.value.trim();
+        const port = Number(cdpPortInput.value) || 9222;
+        if (!exePath) {
+          setStatus('Enter the full path to the app .exe first.', 'error');
+          return;
+        }
+        persistSettings();
+        launchAppBtn.disabled = true;
+        setStatus(`Launching app with CDP on port ${port}...`);
+        try {
+          const res = await fetch(getServerUrl() + '/api/desktop/launch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ exePath, port }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Launch failed');
+          populateDesktopTargets(data.targets);
+          setStatus(`Connected! Found ${data.targets.length} app window(s).`, 'ok');
+        } catch (err) {
+          setStatus(err.message || 'Could not launch desktop app.', 'error');
+        } finally {
+          launchAppBtn.disabled = false;
+        }
+      });
+
+      scanDesktopBtn.addEventListener('click', async () => {
+        const port = Number(cdpPortInput.value) || 9222;
+        scanDesktopBtn.disabled = true;
+        setStatus(`Scanning CDP port ${port}...`);
+        try {
+          const res = await fetch(`${getServerUrl()}/api/desktop/targets?port=${port}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'No desktop app found on port ' + port);
+          populateDesktopTargets(data.targets);
+          setStatus(`Found ${data.targets.length} window(s) on port ${port}.`, 'ok');
+        } catch (err) {
+          setStatus(err.message || 'Scan failed', 'error');
+        } finally {
+          scanDesktopBtn.disabled = false;
+        }
+      });
+
+      snapScreenBtn.addEventListener('click', async () => {
+        const port = Number(cdpPortInput.value) || 9222;
+        const targetUrl = desktopTargetSelect.value || undefined;
+        const customLabel = snapLabelInput.value.trim();
+        snapScreenBtn.disabled = true;
+        setProgress(25);
+        setStatus('Snapping current desktop screen...');
+        try {
+          const res = await fetch(getServerUrl() + '/api/desktop/capture', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ port, targetUrl, fullPage: true, includeAutoLayout: true }),
+          });
+          const doc = await res.json();
+          if (!res.ok) throw new Error(doc.error || 'Snap failed');
+          doc.path = customLabel || `Screen ${snappedPages.length + 1}`;
+          snappedPages.push(doc);
+          snapLabelInput.value = '';
+          renderDesktopBatch();
+          setStatus(`Snapped "${doc.path}" (${snappedPages.length} queued).`, 'ok');
+        } catch (err) {
+          setStatus(err.message || 'Could not snap screen', 'error');
+        } finally {
+          setProgress(null);
+          snapScreenBtn.disabled = false;
+        }
+      });
+
+      scanAndroidBtn.addEventListener('click', async () => {
+        scanAndroidBtn.disabled = true;
+        setStatus('Scanning ADB for Android phones & emulators...');
+        try {
+          const res = await fetch(getServerUrl() + '/api/android/devices');
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'ADB scan failed');
+          const devices = data.devices || [];
+          androidDeviceSelect.innerHTML = '';
+          if (devices.length === 0) {
+            androidDeviceSelect.innerHTML = '<option value="">No devices found</option>';
+            setStatus('No Android devices found. Check USB Debugging or Emulator.', 'error');
+          } else {
+            devices.forEach((d) => {
+              const opt = document.createElement('option');
+              opt.value = d.serial;
+              const tag = d.webviewSockets?.length ? ' · WebView CDP Ready' : ' · Native UIAutomator';
+              opt.textContent = `${d.model} (${d.state})${tag}`;
+              androidDeviceSelect.appendChild(opt);
+            });
+            setStatus(`Found ${devices.length} Android device(s). Ready!`, 'ok');
+          }
+        } catch (err) {
+          setStatus(err.message || 'Could not scan ADB devices', 'error');
+        } finally {
+          scanAndroidBtn.disabled = false;
+        }
+      });
+
+      androidSnapBtn.addEventListener('click', async () => {
+        const serial = androidDeviceSelect.value || undefined;
+        const mode = androidEngineSelect.value;
+        const customLabel = androidSnapLabel.value.trim();
+        androidSnapBtn.disabled = true;
+        setProgress(25);
+        setStatus('Capturing current Android screen via ADB...');
+        try {
+          const res = await fetch(getServerUrl() + '/api/android/capture', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ serial, mode, screenName: customLabel || undefined }),
+          });
+          const doc = await res.json();
+          if (!res.ok) throw new Error(doc.error || 'Android snap failed');
+          doc.path = customLabel || `Screen ${androidSnappedPages.length + 1}`;
+          androidSnappedPages.push(doc);
+          androidSnapLabel.value = '';
+          renderAndroidBatch();
+          setStatus(`Snapped "${doc.path}" (${androidSnappedPages.length} queued).`, 'ok');
+        } catch (err) {
+          setStatus(err.message || 'Android snap failed', 'error');
+        } finally {
+          setProgress(null);
+          androidSnapBtn.disabled = false;
+        }
+      });
+
+      importBtn.addEventListener('click', async () => {
+        const applyAutoLayout = autoLayoutCheck.checked;
+        const includeStyleGuide = styleGuideCheck.checked;
+        const server = getServerUrl();
+        persistSettings();
+        importBtn.disabled = true;
+        setProgress(15);
+
+        try {
+          if (activeTab === 'url') {
+            const url = urlInput.value.trim();
+            const viewport = document.getElementById('viewport-select').value;
+            if (!url) throw new Error('Please enter a website URL.');
+
+            if (modeSelect.value === 'site') {
+              const maxPages = Number(document.getElementById('max-pages-select').value);
+              const checkedUrls = Array.from(
+                routesContainer.querySelectorAll('input[type="checkbox"]:checked')
+              ).map((el) => el.dataset.url);
+
+              setStatus(
+                checkedUrls.length > 0
+                  ? `Capturing ${checkedUrls.length} selected pages...`
+                  : `Crawling & capturing up to ${maxPages} pages...`
+              );
+              const res = await fetch(server + '/api/capture-site', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  url,
+                  viewport,
+                  fullPage: true,
+                  includeAutoLayout: true,
+                  maxPages,
+                  urls: checkedUrls.length > 0 ? checkedUrls : undefined,
+                }),
+              });
+              const site = await res.json();
+              if (!res.ok) throw new Error(site.error || 'Site capture failed');
+              setProgress(55);
+              setStatus(`Building ${site.pages.length} pages (${site.totalNodes} layers) in Figma...`);
+              parent.postMessage(
+                { pluginMessage: { type: 'import-site', site, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+              return;
+            }
+
+            setStatus('Capturing page with Playwright...');
+            const res = await fetch(server + '/api/capture', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url, viewport, fullPage: true, includeAutoLayout: true }),
+            });
+            const doc = await res.json();
+            if (!res.ok) throw new Error(doc.error || 'Capture failed');
+            setProgress(55);
+            setStatus(`Generating ${doc.stats?.totalNodes || ''} Figma layers...`);
+            parent.postMessage(
+              { pluginMessage: { type: 'import-design', doc, applyAutoLayout, includeStyleGuide } },
+              '*'
+            );
+          } else if (activeTab === 'desktop') {
+            const port = Number(cdpPortInput.value) || 9222;
+            const targetUrl = desktopTargetSelect.value || undefined;
+            const desktopMode = desktopModeSelect.value;
+
+            if (desktopMode === 'batch') {
+              if (snappedPages.length === 0) throw new Error('Click "+ Snap Screen" on at least one screen first!');
+              const first = snappedPages[0];
+              const site = {
+                id: 'site_batch_' + Date.now(),
+                siteName: first.title || 'Desktop App',
+                baseUrl: first.url,
+                capturedAt: new Date().toISOString(),
+                viewport: first.viewport,
+                styleGuide: first.styleGuide,
+                pages: snappedPages,
+                totalNodes: snappedPages.reduce((s, p) => s + (p.stats?.totalNodes || 0), 0),
+                durationMs: 0,
+              };
+              setProgress(55);
+              setStatus(`Importing ${snappedPages.length} snapped screens (${site.totalNodes} layers)...`);
+              parent.postMessage(
+                { pluginMessage: { type: 'import-site', site, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+              snappedPages = [];
+              renderDesktopBatch();
+              return;
+            }
+
+            if (desktopMode === 'tabs') {
+              const maxTabs = Number(document.getElementById('desktop-max-tabs').value) || 6;
+              setStatus(`Auto-clicking & capturing up to ${maxTabs} app tabs on port ${port}...`);
+              const res = await fetch(server + '/api/desktop/capture-tabs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ port, targetUrl, maxTabs, fullPage: true, includeAutoLayout: true }),
+              });
+              const site = await res.json();
+              if (!res.ok) throw new Error(site.error || 'Desktop tabs capture failed');
+              setProgress(55);
+              setStatus(`Building ${site.pages.length} app tabs (${site.totalNodes} layers) in Figma...`);
+              parent.postMessage(
+                { pluginMessage: { type: 'import-site', site, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+              return;
+            }
+
+            setStatus(`Capturing live desktop app window on port ${port}...`);
+            const res = await fetch(server + '/api/desktop/capture', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ port, targetUrl, fullPage: true, includeAutoLayout: true }),
+            });
+            const doc = await res.json();
+            if (!res.ok) throw new Error(doc.error || 'Desktop capture failed');
+            setProgress(55);
+            setStatus(`Generating ${doc.stats?.totalNodes || ''} Figma layers...`);
+            parent.postMessage(
+              { pluginMessage: { type: 'import-design', doc, applyAutoLayout, includeStyleGuide } },
+              '*'
+            );
+          } else if (activeTab === 'mobile') {
+            const serial = androidDeviceSelect.value || undefined;
+            const mode = androidEngineSelect.value;
+            if (androidModeSelect.value === 'batch') {
+              if (androidSnappedPages.length === 0) throw new Error('Click "+ Snap Phone" on at least one screen first!');
+              const first = androidSnappedPages[0];
+              const site = {
+                id: 'site_android_' + Date.now(),
+                siteName: first.title || 'Android App',
+                baseUrl: first.url,
+                capturedAt: new Date().toISOString(),
+                viewport: first.viewport,
+                styleGuide: first.styleGuide,
+                pages: androidSnappedPages,
+                totalNodes: androidSnappedPages.reduce((s, p) => s + (p.stats?.totalNodes || 0), 0),
+                durationMs: 0,
+              };
+              setProgress(55);
+              setStatus(`Importing ${androidSnappedPages.length} mobile screens (${site.totalNodes} layers)...`);
+              parent.postMessage(
+                { pluginMessage: { type: 'import-site', site, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+              androidSnappedPages = [];
+              renderAndroidBatch();
+              return;
+            }
+
+            setStatus('Capturing current Android screen via ADB...');
+            const res = await fetch(server + '/api/android/capture', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ serial, mode }),
+            });
+            const doc = await res.json();
+            if (!res.ok) throw new Error(doc.error || 'Android capture failed');
+            setProgress(55);
+            setStatus(`Generating ${doc.stats?.totalNodes || ''} Figma layers...`);
+            parent.postMessage(
+              { pluginMessage: { type: 'import-design', doc, applyAutoLayout, includeStyleGuide } },
+              '*'
+            );
+          } else if (activeTab === 'id') {
+            const id = document.getElementById('capture-id').value.trim();
+            if (!id) throw new Error('Please enter a Capture or Site ID.');
+            setStatus('Fetching ' + id + '...');
+            const res = await fetch(server + '/api/captures/' + encodeURIComponent(id));
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Capture not found');
+            setProgress(55);
+            if (data.pages) {
+              parent.postMessage(
+                { pluginMessage: { type: 'import-site', site: data, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+            } else {
+              parent.postMessage(
+                { pluginMessage: { type: 'import-design', doc: data, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+            }
+          } else {
+            const raw = document.getElementById('json-input').value.trim();
+            if (!raw) throw new Error('Please paste Design JSON.');
+            const parsed = JSON.parse(raw);
+            setProgress(55);
+            if (parsed.pages) {
+              parent.postMessage(
+                { pluginMessage: { type: 'import-site', site: parsed, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+            } else {
+              parent.postMessage(
+                { pluginMessage: { type: 'import-design', doc: parsed, applyAutoLayout, includeStyleGuide } },
+                '*'
+              );
+            }
+          }
+        } catch (err) {
+          setStatus(err.message || 'Import failed', 'error');
+          setProgress(null);
+          importBtn.disabled = false;
+        }
+      });
+
+      window.onmessage = (event) => {
+        const msg = event.data.pluginMessage;
+        if (!msg) return;
+        if (msg.type === 'settings-loaded' && msg.settings) {
+          if (msg.settings.serverUrl) serverInput.value = msg.settings.serverUrl;
+          if (msg.settings.lastUrl) urlInput.value = msg.settings.lastUrl;
+          if (msg.settings.lastExePath) exePathInput.value = msg.settings.lastExePath;
+          if (msg.settings.cdpPort) cdpPortInput.value = msg.settings.cdpPort;
+          if (typeof msg.settings.includeStyleGuide === 'boolean') {
+            styleGuideCheck.checked = msg.settings.includeStyleGuide;
+          }
+          if (typeof msg.settings.applyAutoLayout === 'boolean') {
+            autoLayoutCheck.checked = msg.settings.applyAutoLayout;
+          }
+          checkServerHealth();
+        } else if (msg.type === 'progress') {
+          const pct = 55 + Math.round((msg.created / Math.max(1, msg.total)) * 45);
+          setProgress(pct);
+          setStatus(`Building Figma layers (${msg.created} / ${msg.total})...`);
+        } else if (msg.type === 'done') {
+          setProgress(100);
+          setTimeout(() => setProgress(null), 600);
+          setStatus(`Yoinked "${msg.title}" (${msg.created} layers)!`, 'ok');
+          importBtn.disabled = false;
+        } else if (msg.type === 'error') {
+          setProgress(null);
+          setStatus(msg.message, 'error');
+          importBtn.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>
