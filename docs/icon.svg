@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Rounded squircle clip -->
+    <clipPath id="squircle">
+      <rect width="512" height="512" rx="115" ry="115" />
+    </clipPath>
+
+    <!-- Deep dark charcoal-slate backdrop with subtle top-right ambient tint -->
+    <radialGradient id="bgGrad" cx="82%" cy="18%" r="85%">
+      <stop offset="0%" stop-color="#2B3040" />
+      <stop offset="55%" stop-color="#1E222C" />
+      <stop offset="100%" stop-color="#151820" />
+    </radialGradient>
+
+    <!-- Iridescent pearlescent pastel body gradient (sky cyan -> pearl white -> warm peach/lavender) -->
+    <radialGradient id="bodyBase" cx="62%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="38%" stop-color="#EAF4FF" />
+      <stop offset="72%" stop-color="#A8DCFF" />
+      <stop offset="100%" stop-color="#76B9FF" />
+    </radialGradient>
+
+    <!-- Warm pastel peach/lavender rim light on the upper-right cheek -->
+    <radialGradient id="warmRim" cx="78%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#FFE6D5" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#E5D4FF" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Soft cyan-mint bounce light at the bottom -->
+    <radialGradient id="coolBounce" cx="45%" cy="88%" r="55%">
+      <stop offset="0%" stop-color="#7EF3FF" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#7EF3FF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Sparkle & floating UI glint gradient -->
+    <linearGradient id="sparkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0C3FC" />
+      <stop offset="50%" stop-color="#9BE7FF" />
+      <stop offset="100%" stop-color="#8EC5FC" />
+    </linearGradient>
+
+    <!-- Soft outer glow behind the corner-peeking mascot -->
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <!-- Background -->
+    <rect width="512" height="512" fill="url(#bgGrad)" />
+
+    <!-- Subtle top-right iridescent glow behind sparkles -->
+    <circle cx="385" cy="118" r="110" fill="#7C9BFF" opacity="0.1" />
+
+    <!-- Big smooth corner-peeking spirit emerging from bottom-left -->
+    <g filter="url(#softGlow)">
+      <!-- Main rounded body + cute little reaching "yoink" stub on bottom-right -->
+      <path
+        d="M -40 135
+           C 75 72, 245 86, 336 205
+           C 374 256, 386 312, 385 362
+           C 406 376, 434 398, 438 416
+           C 442 434, 412 444, 376 436
+           C 358 476, 334 515, 305 552
+           L -40 552 Z"
+        fill="url(#bodyBase)"
+      />
+      <!-- Warm pearl-peach highlight layer -->
+      <path
+        d="M -40 135
+           C 75 72, 245 86, 336 205
+           C 374 256, 386 312, 385 362
+           C 406 376, 434 398, 438 416
+           C 442 434, 412 444, 376 436
+           C 358 476, 334 515, 305 552
+           L -40 552 Z"
+        fill="url(#warmRim)"
+      />
+      <!-- Cool cyan bottom bounce -->
+      <path
+        d="M -40 135
+           C 75 72, 245 86, 336 205
+           C 374 256, 386 312, 385 362
+           C 406 376, 434 398, 438 416
+           C 442 434, 412 444, 376 436
+           C 358 476, 334 515, 305 552
+           L -40 552 Z"
+        fill="url(#coolBounce)"
+      />
+    </g>
+
+    <!-- Ultra-clean mischievous winking face -->
+    <g transform="rotate(-11 190 295)">
+      <!-- Left pill eye -->
+      <rect x="92" y="220" width="32" height="72" rx="16" fill="#232732" />
+      <!-- Right winking chevron eye (<) -->
+      <path
+        d="M 262 214 L 210 248 L 266 266"
+        fill="none"
+        stroke="#232732"
+        stroke-width="28"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <!-- Cheeky little smile -->
+      <path
+        d="M 152 346 Q 198 368 242 332 Q 214 388 152 362 Z"
+        fill="#232732"
+      />
+    </g>
+
+    <!-- Top-right unique "yoink" sparkle + mini tilted UI frame glint -->
+    <!-- Large pastel 4-point sparkle -->
+    <path
+      d="M 358 58
+         C 363 92, 372 101, 406 106
+         C 372 111, 363 120, 358 154
+         C 353 120, 344 111, 310 106
+         C 344 101, 353 92, 358 58 Z"
+      fill="url(#sparkGrad)"
+    />
+    <!-- Small companion sparkle -->
+    <path
+      d="M 432 128
+         C 435 148, 441 154, 461 157
+         C 441 160, 435 166, 432 186
+         C 429 166, 423 160, 403 157
+         C 423 154, 429 148, 432 128 Z"
+      fill="url(#sparkGrad)"
+      opacity="0.92"
+    />
+    <!-- Subtle inner glossy rim border -->
+    <rect
+      x="1.5"
+      y="1.5"
+      width="509"
+      height="509"
+      rx="113.5"
+      ry="113.5"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-opacity="0.1"
+      stroke-width="3"
+    />
+  </g>
+</svg>
