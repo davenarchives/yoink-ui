@@ -85,7 +85,7 @@ app.get('/api/health', (_req, res) => {
   pruneExpired();
   res.json({
     status: 'ok',
-    service: 'yonkui-capture-server',
+    service: 'yoinkui-capture-server',
     version: '1.0.0',
     mode: IS_CLOUD_MODE ? 'cloud' : 'local',
     queue: captureQueue.stats,
@@ -312,7 +312,7 @@ app.post('/api/android/capture', requireLocalMode, async (req, res) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`\n  YonkUI Capture Server running at http://localhost:${PORT}`);
+  console.log(`\n  YoinkUI Capture Server running at http://localhost:${PORT}`);
   console.log(`  POST http://localhost:${PORT}/api/capture`);
   console.log(`  POST http://localhost:${PORT}/api/capture-site`);
   console.log(`  POST http://localhost:${PORT}/api/desktop/capture`);

@@ -42,7 +42,7 @@ export function NodeInspector({ doc, site, node }: NodeInspectorProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `yonkui-${exportId}.json`;
+    a.download = `yoinkui-${exportId}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -57,7 +57,7 @@ export function NodeInspector({ doc, site, node }: NodeInspectorProps) {
             <span>Import into Figma</span>
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            Paste this Capture ID into the <strong>YonkUI</strong> Figma plugin, or copy the JSON directly.
+            Paste this Capture ID into the <strong>YoinkUI</strong> Figma plugin, or copy the JSON directly.
           </div>
           <div className="capture-id-pill">
             <span>{exportId}</span>

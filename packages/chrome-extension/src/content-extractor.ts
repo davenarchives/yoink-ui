@@ -197,14 +197,14 @@ async function hydrateInPageImages(root: DesignNode): Promise<void> {
 
 declare global {
   interface Window {
-    __yonkuiExtract?: (opts: {
+    __yoinkuiExtract?: (opts: {
       fullPage: boolean;
       includeAutoLayout: boolean;
     }) => Promise<DesignDocument>;
   }
 }
 
-window.__yonkuiExtract = async (opts) => {
+window.__yoinkuiExtract = async (opts) => {
   const start = Date.now();
   const prevScrollX = window.scrollX;
   const prevScrollY = window.scrollY;

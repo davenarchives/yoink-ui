@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/icon.png" alt="YonkUI App Icon" width="96" height="96" />
+  <img src="docs/icon.png" alt="YoinkUI App Icon" width="96" height="96" />
 </p>
 
-<h1 align="center">YonkUI</h1>
+<h1 align="center">YoinkUI</h1>
 
 **Yoink any live website, Electron/Tauri desktop app, or Android APK straight into editable Figma designs — 100% locally, no cloud account or subscription required.**
 
-YonkUI converts live UIs into native editable Figma frames, text layers, typography, fills, linear & radial gradients, layer blurs, strokes, corner radii, shadows, embedded images (PNG, JPEG, WebP, AVIF, `blob:`, custom Tauri protocols), inline SVGs, YouTube/video frames, optional Flexbox Auto Layout, and an automatic **`1132 × 711` Style Guide card**.
+YoinkUI converts live UIs into native editable Figma frames, text layers, typography, fills, linear & radial gradients, layer blurs, strokes, corner radii, shadows, embedded images (PNG, JPEG, WebP, AVIF, `blob:`, custom Tauri protocols), inline SVGs, YouTube/video frames, optional Flexbox Auto Layout, and an automatic **`1132 × 711` Style Guide card**.
 
 ---
 
@@ -15,12 +15,12 @@ YonkUI converts live UIs into native editable Figma frames, text layers, typogra
 ### Auto-Generated Editorial Style Guide (`1132 × 711`)
 Automatically extracts the **Main Font**, `Aa–Zz` & `0–9` specimens, a **5-swatch Color Palette**, the **App Logo** on a 7×7 construction grid, and a framed **App Prototype Preview**:
 
-![YonkUI Editorial Style Guide Card](docs/screenshots/style-guide.jpg)
+![YoinkUI Editorial Style Guide Card](docs/screenshots/style-guide.jpg)
 
 ### Full App & Multi-Platform Board (Web + Desktop + Mobile APK)
 Capture an entire ecosystem — landing page, every desktop tab, details/reader/player screens, and mobile APK screens — into one organized Figma workspace:
 
-![YonkUI Full Multi-Platform Board](docs/screenshots/full-board.jpg)
+![YoinkUI Full Multi-Platform Board](docs/screenshots/full-board.jpg)
 
 ### Website & Mobile APK Captures
 
@@ -50,19 +50,19 @@ npx playwright install chromium
 npm run build
 ```
 
-### Step 2: Start the Local YonkUI Server & Web Inspector
+### Step 2: Start the Local YoinkUI Server & Web Inspector
 
 ```bash
 npm run dev
 ```
 
 This starts two local services:
-- **YonkUI Capture Server**: `http://localhost:4000` (powers the Figma plugin)
-- **YonkUI Web Inspector**: `http://localhost:5173` (optional browser preview + layer tree + JSON exporter)
+- **YoinkUI Capture Server**: `http://localhost:4000` (powers the Figma plugin)
+- **YoinkUI Web Inspector**: `http://localhost:5173` (optional browser preview + layer tree + JSON exporter)
 
 > Keep this terminal window open while using the Figma plugin.
 
-### Step 3: Load the YonkUI Plugin in Figma Desktop
+### Step 3: Load the YoinkUI Plugin in Figma Desktop
 
 1. Open any Design file in **Figma Desktop**.
 2. Press **`Ctrl + /`** (macOS: **`⌘ + /`**), type **`Import plugin from manifest`**, and press **Enter**.
@@ -71,7 +71,7 @@ This starts two local services:
    ```
    yoink-ui/packages/figma-plugin/manifest.json
    ```
-4. Run the plugin anytime via **`Ctrl + /` → `YonkUI`**.
+4. Run the plugin anytime via **`Ctrl + /` → `YoinkUI`**.
 5. Check the top-right pill in the plugin — it should show a green **`Server Online`** dot.
 
 ---
@@ -83,8 +83,8 @@ Works on **any** open Chrome tab (including logged-in dashboards, `localhost:300
 1. Open `chrome://extensions` in Chrome / Edge / Brave / Opera.
 2. Enable **Developer mode** (top-right toggle).
 3. Click **Load unpacked** → select `yoink-ui/packages/chrome-extension`.
-4. Open any webpage → click the **YonkUI** extension icon → click **Yoink This Tab** (auto-copies to clipboard or click **Save `.yonkui.json`**).
-5. In Figma’s **YonkUI** plugin → **`JSON`** tab → paste (`Ctrl + V`) or drag & drop the `.yonkui.json` file → click **Yoink into Figma**!
+4. Open any webpage → click the **YoinkUI** extension icon → click **Yoink This Tab** (auto-copies to clipboard or click **Save `.yoinkui.json`**).
+5. In Figma’s **YoinkUI** plugin → **`JSON`** tab → paste (`Ctrl + V`) or drag & drop the `.yoinkui.json` file → click **Yoink into Figma**!
 
 ### 2. Capture Websites via Local Server (`Website` tab)
 1. Paste any URL (e.g. `https://stripe.com` or `http://localhost:3000`).
@@ -98,7 +98,7 @@ Works on **any** open Chrome tab (including logged-in dashboards, `localhost:300
 
 ### 2. Capture Desktop Apps (`Desktop` tab — Electron / Tauri / WebView2)
 
-To let YonkUI read live DOM & CSS layers from a desktop app, open the app with **Chrome DevTools Protocol (CDP)** enabled on port `9222`:
+To let YoinkUI read live DOM & CSS layers from a desktop app, open the app with **Chrome DevTools Protocol (CDP)** enabled on port `9222`:
 
 - **For Tauri / WebView2 apps on Windows (PowerShell):**
   ```powershell
@@ -110,7 +110,7 @@ To let YonkUI read live DOM & CSS layers from a desktop app, open the app with *
   ```
   *(Tip: Close any already-running instance of the app first — single-instance apps ignore new flags if already open.)*
 
-Then inside Figma’s **YonkUI** plugin (**Desktop** tab):
+Then inside Figma’s **YoinkUI** plugin (**Desktop** tab):
 1. Click **Scan Open App Windows** and pick your app window in **Target Window**.
 2. Choose **Desktop Capture Mode**:
    - **All Sidebar / Navbar Tabs**: Automatically clicks through every sidebar/navbar icon and imports all tabs side-by-side.
@@ -123,7 +123,7 @@ Then inside Figma’s **YonkUI** plugin (**Desktop** tab):
 ### 3. Capture Android APKs (`Mobile APK` tab — USB Phone or Emulator)
 
 1. Connect your Android phone via USB with **USB Debugging** enabled (or start an **Android Studio Emulator**) and open the app.
-2. In Figma’s **YonkUI** plugin (**Mobile APK** tab), click **Scan ADB**:
+2. In Figma’s **YoinkUI** plugin (**Mobile APK** tab), click **Scan ADB**:
    - **`WebView CDP Ready`** *(best quality)*: Shown for debuggable WebView / Capacitor / Tauri Mobile APKs — extracts 100% pixel-perfect editable DOM, CSS, fonts, and SVGs via `adb forward`.
    - **`Native UIAutomator`**: Fallback for release APKs or native Kotlin/Java apps — dumps the live Android UI hierarchy and enriches it with colors & cropped images from `adb screencap`.
 3. Use **Multi-Screen Batch (`+ Snap Phone`)** to tap through Onboarding, Home, Details, and Profile on your phone, snapping each screen, then click **Yoink into Figma** to lay them out in a clean 4-column Figma grid.
@@ -139,7 +139,7 @@ Then inside Figma’s **YonkUI** plugin (**Desktop** tab):
 
 | Issue | Fix |
 | --- | --- |
-| Plugin shows **`Server Offline`** | Make sure `npm run dev` is running in your terminal and **YonkUI Capture Server** is set to `http://localhost:4000`. |
+| Plugin shows **`Server Offline`** | Make sure `npm run dev` is running in your terminal and **YoinkUI Capture Server** is set to `http://localhost:4000`. |
 | Can’t find **Import plugin from manifest...** | You must use the **Figma Desktop app**, not figma.com in a web browser. |
 | Desktop app won’t connect on port `9222` | Close all background instances of the app in Task Manager first, then start it with the PowerShell CDP command above. |
 | Android APK shows **Native UIAutomator** instead of **WebView CDP Ready** | Release APKs disable WebView DevTools. For your own Capacitor/Tauri/WebView apps, install the **debug APK** (`adb install -r app-debug.apk`) to unlock full WebView CDP layers. |
@@ -154,8 +154,8 @@ Then inside Figma’s **YonkUI** plugin (**Desktop** tab):
 | `packages/schema` | Shared Design Intermediate Representation (`DesignDocument`, `SiteDocument`, `DesignNode`, `StyleGuide`) |
 | `packages/capture-server` | Node.js + Express + Playwright + ADB capture engine (`:4000`) |
 | `packages/web-app` | React + Vite dark-mode design inspector (`:5173`) |
-| `packages/figma-plugin` | **YonkUI** Figma Plugin (`manifest.json`, `code.ts`, `ui.html`) with persistent `clientStorage` settings & drag-and-drop JSON |
-| `packages/chrome-extension` | **YonkUI** Chrome Extension (Manifest V3) — zero-server tab capture for public, logged-in, and `localhost` web apps |
+| `packages/figma-plugin` | **YoinkUI** Figma Plugin (`manifest.json`, `code.ts`, `ui.html`) with persistent `clientStorage` settings & drag-and-drop JSON |
+| `packages/chrome-extension` | **YoinkUI** Chrome Extension (Manifest V3) — zero-server tab capture for public, logged-in, and `localhost` web apps |
 
 ---
 

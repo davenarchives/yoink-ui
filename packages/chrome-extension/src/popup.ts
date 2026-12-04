@@ -39,13 +39,13 @@ yoinkBtn.addEventListener('click', async () => {
       target: { tabId: tab.id },
       func: async (fullPage: boolean, includeAutoLayout: boolean) => {
         const w = window as unknown as {
-          __yonkuiExtract?: (opts: {
+          __yoinkuiExtract?: (opts: {
             fullPage: boolean;
             includeAutoLayout: boolean;
           }) => Promise<DesignDocument>;
         };
-        if (!w.__yonkuiExtract) throw new Error('YonkUI extractor failed to load.');
-        return w.__yonkuiExtract({ fullPage, includeAutoLayout });
+        if (!w.__yoinkuiExtract) throw new Error('YoinkUI extractor failed to load.');
+        return w.__yoinkuiExtract({ fullPage, includeAutoLayout });
       },
       args: [fullPageCheck.checked, autoLayoutCheck.checked],
     });
@@ -75,12 +75,12 @@ yoinkBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(lastJson);
       setStatus(
-        `Yoinked ${doc.stats.totalNodes} layers (${doc.stats.imageNodes} imgs, ${doc.stats.svgNodes} SVGs) and copied to clipboard! Paste into YonkUI in Figma.`,
+        `Yoinked ${doc.stats.totalNodes} layers (${doc.stats.imageNodes} imgs, ${doc.stats.svgNodes} SVGs) and copied to clipboard! Paste into YoinkUI in Figma.`,
         'ok'
       );
     } catch {
       setStatus(
-        `Yoinked ${doc.stats.totalNodes} layers! Click "Copy for Figma" or "Save .yonkui.json".`,
+        `Yoinked ${doc.stats.totalNodes} layers! Click "Copy for Figma" or "Save .yoinkui.json".`,
         'ok'
       );
     }
@@ -94,7 +94,7 @@ yoinkBtn.addEventListener('click', async () => {
 copyBtn.addEventListener('click', async () => {
   if (!lastJson) return;
   await navigator.clipboard.writeText(lastJson);
-  setStatus('Copied! Open YonkUI in Figma → JSON tab → Paste & click Yoink into Figma.', 'ok');
+  setStatus('Copied! Open YoinkUI in Figma → JSON tab → Paste & click Yoink into Figma.', 'ok');
 });
 
 downloadBtn.addEventListener('click', () => {
@@ -107,8 +107,8 @@ downloadBtn.addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${slug || 'capture'}.yonkui.json`;
+  a.download = `${slug || 'capture'}.yoinkui.json`;
   a.click();
   URL.revokeObjectURL(url);
-  setStatus('Saved! Drag & drop the .yonkui.json file into YonkUI’s JSON tab in Figma.', 'ok');
+  setStatus('Saved! Drag & drop the .yoinkui.json file into YoinkUI’s JSON tab in Figma.', 'ok');
 });

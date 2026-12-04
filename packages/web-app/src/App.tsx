@@ -144,7 +144,7 @@ export function App() {
           <div className="brand-badge">
             <Figma size={15} />
           </div>
-          <span>YonkUI</span>
+          <span>YoinkUI</span>
         </div>
 
         <div className="segmented" title="Capture source">

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "YonkUI — Yoink Any Tab to Figma",
+  "name": "YoinkUI — Yoink Any Tab to Figma",
   "version": "1.0.0",
   "description": "Convert any live web page, logged-in dashboard, or localhost app directly into editable Figma layers — 100% locally with zero server.",
   "permissions": ["activeTab", "scripting"],
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "dist/popup.html",
-    "default_title": "YonkUI — Yoink Tab to Figma",
+    "default_title": "YoinkUI — Yoink Tab to Figma",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

@@ -11,7 +11,7 @@ import type {
 
 figma.showUI(__html__, { width: 410, height: 610, themeColors: true });
 
-const SETTINGS_KEY = 'yonkui_settings_v1';
+const SETTINGS_KEY = 'yoinkui_settings_v1';
 
 interface PluginSettings {
   serverUrl?: string;

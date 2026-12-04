@@ -1,8 +1,8 @@
 {
-  "name": "yonkui",
+  "name": "yoinkui",
   "version": "1.0.0",
   "private": true,
-  "description": "YonkUI — Convert live websites, Electron/Tauri desktop apps, and Android APKs into editable Figma designs.",
+  "description": "YoinkUI — Convert live websites, Electron/Tauri desktop apps, and Android APKs into editable Figma designs.",
   "workspaces": [
     "packages/*"
   ],

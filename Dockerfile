@@ -1,4 +1,4 @@
-# Production Docker image for YonkUI Capture Server (Playwright + Chromium pre-installed)
+# Production Docker image for YoinkUI Capture Server (Playwright + Chromium pre-installed)
 FROM mcr.microsoft.com/playwright:v1.51.1-noble
 
 WORKDIR /app
@@ -19,7 +19,7 @@ RUN npm run build -w @ui-figma/schema && npm run build -w @ui-figma/capture-serv
 
 ENV NODE_ENV=production
 ENV PORT=4000
-ENV YONKUI_CLOUD_MODE=true
+ENV YOINKUI_CLOUD_MODE=true
 ENV MAX_CONCURRENT_CAPTURES=2
 ENV RATE_LIMIT_MAX=25
 

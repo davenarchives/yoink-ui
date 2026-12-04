@@ -2,11 +2,11 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 import type { NextFunction, Request, Response } from 'express';
 
-export const IS_CLOUD_MODE = process.env.YONKUI_CLOUD_MODE === 'true';
+export const IS_CLOUD_MODE = process.env.YOINKUI_CLOUD_MODE === 'true';
 
 /**
  * Checks whether an IPv4 or IPv6 address belongs to a private, loopback, or link-local range.
- * Used to prevent SSRF attacks when YonkUI Capture Server is deployed publicly in Cloud Mode.
+ * Used to prevent SSRF attacks when YoinkUI Capture Server is deployed publicly in Cloud Mode.
  */
 function isPrivateIp(ip: string): boolean {
   const normalized = ip.toLowerCase().replace(/^::ffff:/, '');
@@ -156,7 +156,7 @@ export function requireLocalMode(_req: Request, res: Response, next: NextFunctio
   if (IS_CLOUD_MODE) {
     res.status(403).json({
       error:
-        'Desktop App and Mobile APK capture require the local YonkUI Capture Server running on your computer (http://localhost:4000).',
+        'Desktop App and Mobile APK capture require the local YoinkUI Capture Server running on your computer (http://localhost:4000).',
     });
     return;
   }
