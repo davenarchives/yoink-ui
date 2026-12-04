@@ -11,14 +11,18 @@ YonkUI converts live UIs into native editable Figma frames, text layers, typogra
 ### Auto-Generated Editorial Style Guide (`1132 × 711`)
 Automatically extracts the **Main Font**, `Aa–Zz` & `0–9` specimens, a **5-swatch Color Palette**, the **App Logo** on a 7×7 construction grid, and a framed **App Prototype Preview**:
 
-![YonkUI Editorial Style Guide Card](docs/screenshots/style-guide.png)
+![YonkUI Editorial Style Guide Card](docs/screenshots/style-guide.jpg)
 
-### Desktop App Multi-Tab & Full-Page Capture (Electron / Tauri)
-Auto-clicks every sidebar/navbar tab or snaps custom screens (`Details`, `Watch`, `Readers`) into a clean transparent Figma Frame:
+### Full App & Multi-Platform Board (Web + Desktop + Mobile APK)
+Capture an entire ecosystem — landing page, every desktop tab, details/reader/player screens, and mobile APK screens — into one organized Figma workspace:
 
-| Multi-Tab Showcase Board | Full-Page Desktop Capture | Mobile APK Capture (ADB) |
-| :---: | :---: | :---: |
-| ![Multi-Tab Desktop Capture](docs/screenshots/desktop-multitab.jpg) | ![Full-Page Desktop Capture](docs/screenshots/desktop-capture.png) | ![Mobile APK Capture](docs/screenshots/mobile-capture.png) |
+![YonkUI Full Multi-Platform Board](docs/screenshots/full-board.jpg)
+
+### Website & Mobile APK Captures
+
+| Full-Page Website Capture | Full-Page Mobile APK Capture (ADB) |
+| :---: | :---: |
+| ![Full-Page Website Capture](docs/screenshots/website-capture.png) | ![Full-Page Mobile APK Capture](docs/screenshots/mobile-capture.jpg) |
 
 ---
 
