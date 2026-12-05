@@ -141,9 +141,13 @@ export function App() {
       {/* Top Toolbar */}
       <header className="topbar">
         <div className="brand">
-          <div className="brand-badge">
-            <Figma size={15} />
-          </div>
+          <img
+            src="/icon.png"
+            alt="YoinkUI"
+            width={26}
+            height={26}
+            style={{ borderRadius: 6, display: 'block' }}
+          />
           <span>YoinkUI</span>
         </div>
 
